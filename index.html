@@ -90,6 +90,8 @@
         color: var(--hint);
         line-height: 1.2;
       }
+      .ad-fallback { display: none; }
+      .ad-fallback.show { display: inline-flex; align-items: center; justify-content: center; min-height: 2.6rem; padding: 6px 22px; border-radius: 999px; background: linear-gradient(135deg, #fb923c, var(--orange)); color: #fff; font-weight: 700; font-size: 1rem; text-decoration: none; box-shadow: 0 8px 18px rgba(249,115,22,0.35); }
       #ad-top { width: min(336px, 100%); min-height: 50px; }
       #ad-feedback, #ad-result { width: min(316px, 100%); min-height: 250px; margin-top: 14px; }
       #ad-feedback .ad-label, #ad-result .ad-label { font-size: 0.68rem; }
@@ -382,6 +384,7 @@
           };
         </script>
         <script data-cfasync="false" src="https://bancadeltempoidea.org/22/e437ed787ac87ccc76a0badd4429d335"></script>
+        <a class="ad-fallback" id="ad-top-fallback" href="https://auctionr.org/4/2df4ec5825c7c0c326e8f5a0ef5173b2" target="_blank" rel="noopener noreferrer">📢 বিজ্ঞাপন দেখুন</a>
       </div>
 
       <!-- Home screen -->
@@ -426,16 +429,8 @@
             <!-- Feedback banner slot: appears after each answer -->
             <div class="ad-slot" id="ad-feedback">
               <span class="ad-label">বিজ্ঞাপন</span>
-              <script>
-                atOptions = {
-                  'key' : 'a8ed3ca0e5ec4c7a8f4399014d331e6c',
-                  'format' : 'iframe',
-                  'height' : 250,
-                  'width' : 300,
-                  'params' : {}
-                };
-              </script>
-              <script data-cfasync="false" src="https://bancadeltempoidea.org/22/a8ed3ca0e5ec4c7a8f4399014d331e6c"></script>
+              <div id="ad-feedback-box"></div>
+              <a class="ad-fallback" id="ad-feedback-fallback" href="https://auctionr.org/4/2df4ec5825c7c0c326e8f5a0ef5173b2" target="_blank" rel="noopener noreferrer">📢 বিজ্ঞাপন দেখুন</a>
             </div>
             <button class="big-btn" id="btn-next" type="button">পরের প্রশ্ন</button>
           </div>
@@ -459,6 +454,7 @@
           <span class="ad-label">বিজ্ঞাপন</span>
           <script async fetchpriority="high" data-cfasync="false" src="https://bancadeltempoidea.org/21/81ff40d54e4f51c18aa19c8025a8909b"></script>
           <div id="container-81ff40d54e4f51c18aa19c8025a8909b"></div>
+          <a class="ad-fallback" id="ad-result-fallback" href="https://auctionr.org/4/2df4ec5825c7c0c326e8f5a0ef5173b2" target="_blank" rel="noopener noreferrer">📢 বিজ্ঞাপন দেখুন</a>
         </div>
       </section>
     </div>
@@ -494,6 +490,37 @@
         try { tg.ready(); } catch (e) {}
         try { tg.expand(); } catch (e) {}
       }
+
+      // ---- Ads: load the feedback banner when it becomes visible, and
+      // show a sponsor button if a slot stays empty (no ad fill). ----
+      function slotHasAd(el) {
+        return !!(el && el.querySelector("iframe, img, ins, a:not(.ad-fallback)"));
+      }
+      function watchFallback(slotId, fallbackId, boxEl) {
+        setTimeout(function () {
+          var slot = $(slotId);
+          var filled = boxEl ? slotHasAd(boxEl) : slotHasAd(slot);
+          if (!filled) $(fallbackId).classList.add("show");
+        }, 5000);
+      }
+      function loadFeedbackAd() {
+        var box = $("ad-feedback-box");
+        box.innerHTML = "";
+        $("ad-feedback-fallback").classList.remove("show");
+        window.atOptions = {
+          'key': 'a8ed3ca0e5ec4c7a8f4399014d331e6c',
+          'format': 'iframe',
+          'height': 250,
+          'width': 300,
+          'params': {}
+        };
+        var s = document.createElement("script");
+        s.setAttribute("data-cfasync", "false");
+        s.src = "https://bancadeltempoidea.org/22/a8ed3ca0e5ec4c7a8f4399014d331e6c";
+        box.appendChild(s);
+        watchFallback("ad-feedback", "ad-feedback-fallback", box);
+      }
+      watchFallback("ad-top", "ad-top-fallback", null);
 
       var round = [];
       var answers = [];
@@ -569,6 +596,7 @@
         $("q-explanation").textContent = q.explanation || "";
         $("btn-next").textContent = current === ROUND_SIZE - 1 ? "ফলাফল দেখুন" : "পরের প্রশ্ন";
         $("q-feedback").classList.add("show");
+        loadFeedbackAd();
       }
 
       function showResult() {
@@ -582,6 +610,7 @@
         $("result-points").textContent = bn(points) + " পয়েন্ট";
         $("tg-note").classList.toggle("show", !inTelegram);
         showScreen("result");
+        watchFallback("ad-result", "ad-result-fallback", $("container-81ff40d54e4f51c18aa19c8025a8909b"));
       }
 
       $("btn-start").addEventListener("click", startRound);
