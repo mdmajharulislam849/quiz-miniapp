@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>বাংলা কুইজ খেলা</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: var(--tg-theme-bg-color, #f4f0ff);
+        --surface: var(--tg-theme-secondary-bg-color, #ffffff);
+        --text: var(--tg-theme-text-color, #241243);
+        --hint: var(--tg-theme-hint-color, #6f6390);
+        --link: var(--tg-theme-link-color, #6d28d9);
+        --button: var(--tg-theme-button-color, #f97316);
+        --button-text: var(--tg-theme-button-text-color, #ffffff);
+        --purple: #5b21b6;
+        --orange: #f97316;
+        --orange-dark: #ea580c;
+        --line: rgba(91, 33, 182, 0.16);
+        --good-bg: #dcfce7;
+        --good: #15803d;
+        --bad-bg: #fee2e2;
+        --bad: #b91c1c;
+        --ad-bg: rgba(249, 115, 22, 0.08);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: var(--tg-theme-bg-color, #170b2e);
+          --surface: var(--tg-theme-secondary-bg-color, #241243);
+          --text: var(--tg-theme-text-color, #f5f0ff);
+          --hint: var(--tg-theme-hint-color, #b8a9d9);
+          --line: rgba(196, 181, 253, 0.22);
+          --good-bg: rgba(21, 128, 61, 0.28);
+          --good: #4ade80;
+          --bad-bg: rgba(185, 28, 28, 0.3);
+          --bad: #f87171;
+          --ad-bg: rgba(249, 115, 22, 0.12);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, a.btn { font-family: inherit; }
+      button { min-height: 3rem; cursor: pointer; }
+      .wrap { max-width: 560px; margin: 0 auto; padding: 12px 16px 32px; }
+
+      /* ---------- Ad slots ---------- */
+      .ad-slot {
+        margin: 0 auto 14px;
+        border: 1px dashed rgba(249, 115, 22, 0.55);
+        border-radius: 12px;
+        background: var(--ad-bg);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        text-align: center;
+        padding: 6px 10px;
+        overflow: hidden;
+      }
+      .ad-slot .ad-label {
+        font-size: 0.68rem;
+        letter-spacing: 0.08em;
+        color: var(--hint);
+        line-height: 1.2;
+      }
+      .ad-slot a.sponsor {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.25rem;
+        padding: 4px 18px;
+        border-radius: 999px;
+        background: var(--orange);
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.98rem;
+        text-decoration: none;
+      }
+      .ad-slot a.sponsor:active { background: var(--orange-dark); }
+      .ad-slot .ad-note { font-size: 0.75rem; color: var(--hint); line-height: 1.3; }
+      /* 320x50 top banner slot */
+      #ad-top { width: min(320px, 100%); min-height: 50px; }
+      #ad-top .ad-note { display: none; }
+      /* 300x250 banner slots */
+      #ad-feedback, #ad-result { width: min(300px, 100%); min-height: 250px; margin-top: 14px; }
+      #ad-feedback .ad-label, #ad-result .ad-label { font-size: 0.72rem; }
+      #ad-feedback a.sponsor, #ad-result a.sponsor { min-height: 3rem; padding: 8px 26px; font-size: 1.08rem; }
+
+      /* ---------- Screens ---------- */
+      .screen { display: none; }
+      .screen.active { display: block; }
+      .hero {
+        background: var(--purple);
+        color: #fff;
+        border-radius: 20px;
+        padding: 30px 22px 26px;
+        text-align: center;
+      }
+      .hero .trophy { font-size: 3rem; line-height: 1; }
+      .hero h1 { margin: 10px 0 6px; font-size: 2rem; line-height: 1.25; font-weight: 700; }
+      .hero p { margin: 0; color: #ddd0ff; font-size: 1.02rem; }
+      .rules {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 16px 18px;
+        margin-top: 16px;
+      }
+      .rules h2 { margin: 0 0 8px; font-size: 1.08rem; }
+      .rules ul { margin: 0; padding-left: 1.25rem; }
+      .rules li { margin: 5px 0; line-height: 1.55; }
+      .cats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+      .cats span {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 5px 14px;
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: var(--link);
+      }
+      .big-btn {
+        display: block;
+        width: 100%;
+        margin-top: 20px;
+        border: 0;
+        border-radius: 16px;
+        background: var(--button);
+        color: var(--button-text);
+        font-size: 1.25rem;
+        font-weight: 700;
+        padding: 16px;
+        min-height: 3.75rem;
+      }
+      .big-btn:active { filter: brightness(0.92); }
+      .ghost-btn {
+        display: block;
+        width: 100%;
+        margin-top: 12px;
+        border: 2px solid var(--purple);
+        border-radius: 16px;
+        background: transparent;
+        color: var(--link);
+        font-size: 1.1rem;
+        font-weight: 700;
+        padding: 13px;
+        min-height: 3.5rem;
+      }
+      @media (prefers-color-scheme: dark) { .ghost-btn { border-color: #a78bfa; } }
+
+      /* ---------- Question ---------- */
+      .q-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+      .q-progress { font-weight: 700; font-size: 1rem; }
+      .q-cat {
+        background: var(--purple);
+        color: #fff;
+        border-radius: 999px;
+        padding: 3px 14px;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+      .progress-track { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; margin-bottom: 16px; }
+      .progress-fill { height: 100%; width: 0; background: var(--orange); border-radius: 999px; transition: width 0.3s ease; }
+      @media (prefers-reduced-motion: reduce) { .progress-fill { transition: none; } }
+      .q-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 18px; }
+      .q-text { font-size: 1.32rem; font-weight: 700; line-height: 1.5; margin: 0 0 18px; }
+      .options { display: grid; gap: 10px; }
+      .option {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        text-align: left;
+        border: 2px solid var(--line);
+        border-radius: 14px;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 1.08rem;
+        font-weight: 600;
+        padding: 13px 16px;
+        min-height: 3.5rem;
+        line-height: 1.45;
+      }
+      .option .letter {
+        flex: 0 0 auto;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--purple);
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.95rem;
+        font-weight: 700;
+      }
+      .option:not(:disabled):active { border-color: var(--orange); }
+      .option:disabled { cursor: default; opacity: 1; }
+      .option.correct { background: var(--good-bg); border-color: var(--good); }
+      .option.correct .letter { background: var(--good); }
+      .option.wrong { background: var(--bad-bg); border-color: var(--bad); }
+      .option.wrong .letter { background: var(--bad); }
+      .option.dim { opacity: 0.55; }
+      .feedback { display: none; margin-top: 16px; }
+      .feedback.show { display: block; }
+      .verdict { font-size: 1.18rem; font-weight: 700; margin: 0 0 4px; }
+      .verdict.good { color: var(--good); }
+      .verdict.bad { color: var(--bad); }
+      .explanation { margin: 0; line-height: 1.6; color: var(--hint); font-size: 1rem; }
+
+      /* ---------- Result ---------- */
+      .result-card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 28px 22px;
+        text-align: center;
+      }
+      .result-card .trophy { font-size: 3.2rem; line-height: 1; }
+      .result-card h2 { margin: 10px 0 4px; font-size: 1.6rem; }
+      .result-score { font-size: 1.12rem; margin: 6px 0; line-height: 1.6; }
+      .result-points {
+        display: inline-block;
+        margin-top: 10px;
+        background: var(--purple);
+        color: #fff;
+        font-size: 1.35rem;
+        font-weight: 700;
+        border-radius: 999px;
+        padding: 8px 28px;
+      }
+      .tg-note {
+        display: none;
+        margin-top: 14px;
+        background: var(--ad-bg);
+        border: 1px solid rgba(249, 115, 22, 0.5);
+        border-radius: 12px;
+        padding: 12px 14px;
+        line-height: 1.6;
+        font-size: 0.98rem;
+      }
+      .tg-note.show { display: block; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- Top banner slot: shown on the home and question screens -->
+      <div class="ad-slot" id="ad-top">
+        <!-- ADSTERRA BANNER CODE HERE -->
+        <span class="ad-label">বিজ্ঞাপন</span>
+        <a class="sponsor" href="https://auctionr.org/4/2df4ec5825c7c0c326e8f5a0ef5173b2" target="_blank" rel="noopener noreferrer">📢 বিজ্ঞাপন দেখুন</a>
+        <span class="ad-note">(ঐচ্ছিক, পয়েন্টের সাথে সম্পর্ক নেই)</span>
+      </div>
+
+      <!-- Home screen -->
+      <section class="screen active" id="screen-home">
+        <div class="hero">
+          <div class="trophy" aria-hidden="true">🏆</div>
+          <h1>বাংলা কুইজ খেলা</h1>
+          <p>জ্ঞান পরীক্ষা করুন, পয়েন্ট জিতুন!</p>
+        </div>
+        <div class="rules">
+          <h2>খেলার নিয়ম</h2>
+          <ul>
+            <li>প্রতি রাউন্ডে ৫টি প্রশ্ন থাকবে।</li>
+            <li>প্রতিটি সঠিক উত্তরে ১০ পয়েন্ট পাবেন।</li>
+            <li>রাউন্ড শেষে পয়েন্ট বটে পাঠিয়ে জমা করুন।</li>
+          </ul>
+        </div>
+        <div class="cats" aria-label="প্রশ্নের বিভাগ">
+          <span>বাংলাদেশ</span>
+          <span>সাধারণ জ্ঞান</span>
+          <span>খেলাধুলা</span>
+          <span>বিজ্ঞান</span>
+          <span>ভূগোল</span>
+        </div>
+        <button class="big-btn" id="btn-start" type="button">🎮 খেলা শুরু করুন</button>
+      </section>
+
+      <!-- Question screen -->
+      <section class="screen" id="screen-question">
+        <div class="q-meta">
+          <span class="q-progress" id="q-progress">প্রশ্ন ১/৫</span>
+          <span class="q-cat" id="q-category"></span>
+        </div>
+        <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="q-card">
+          <p class="q-text" id="q-text"></p>
+          <div class="options" id="q-options"></div>
+          <div class="feedback" id="q-feedback">
+            <p class="verdict" id="q-verdict"></p>
+            <p class="explanation" id="q-explanation"></p>
+            <!-- Feedback banner slot: appears after each answer -->
+            <div class="ad-slot" id="ad-feedback">
+              <!-- ADSTERRA BANNER CODE HERE -->
+              <span class="ad-label">বিজ্ঞাপন</span>
+              <a class="sponsor" href="https://auctionr.org/4/2df4ec5825c7c0c326e8f5a0ef5173b2" target="_blank" rel="noopener noreferrer">📢 বিজ্ঞাপন দেখুন</a>
+              <span class="ad-note">(ঐচ্ছিক, পয়েন্টের সাথে সম্পর্ক নেই)</span>
+            </div>
+            <button class="big-btn" id="btn-next" type="button">পরের প্রশ্ন</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Result screen -->
+      <section class="screen" id="screen-result">
+        <div class="result-card">
+          <div class="trophy" aria-hidden="true">🏆</div>
+          <h2>রাউন্ড শেষ!</h2>
+          <p class="result-score" id="result-score"></p>
+          <div><span class="result-points" id="result-points"></span></div>
+          <button class="big-btn" id="btn-send" type="button">পয়েন্ট বটে পাঠান</button>
+          <button class="ghost-btn" id="btn-again" type="button">আবার খেলুন</button>
+          <p class="tg-note" id="tg-note">পয়েন্ট শুধু টেলিগ্রামের ভেতর থেকে পাঠানো যাবে। বটের ভেতর থেকে খেলাটি খুলে আবার চেষ্টা করুন।</p>
+        </div>
+        <!-- Result banner slot -->
+        <div class="ad-slot" id="ad-result">
+          <!-- ADSTERRA BANNER CODE HERE -->
+          <span class="ad-label">বিজ্ঞাপন</span>
+          <a class="sponsor" href="https://auctionr.org/4/2df4ec5825c7c0c326e8f5a0ef5173b2" target="_blank" rel="noopener noreferrer">📢 বিজ্ঞাপন দেখুন</a>
+          <span class="ad-note">(ঐচ্ছিক, পয়েন্টের সাথে সম্পর্ক নেই)</span>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      "use strict";
+      // All questions from the bot's question bank; "id" is the index in
+      // questions.json, "correct" is the original option index.
+      var QUESTIONS = [{"id":0,"category":"বাংলাদেশ","question":"বাংলাদেশের রাজধানী কোনটি?","options":["রাজশাহী","চট্টগ্রাম","খুলনা","ঢাকা"],"correct":3,"explanation":"ঢাকা বাংলাদেশের রাজধানী ও সবচেয়ে বড় শহর।"},{"id":1,"category":"বাংলাদেশ","question":"বাংলাদেশ কোন সালে স্বাধীনতা লাভ করে?","options":["১৯৯০","১৯৪৭","১৯৭১","১৯৫২"],"correct":2,"explanation":"১৯৭১ সালের মুক্তিযুদ্ধের মাধ্যমে বাংলাদেশ স্বাধীন হয়।"},{"id":2,"category":"বাংলাদেশ","question":"বাংলাদেশের জাতীয় ফুল কোনটি?","options":["জবা","শাপলা","গাঁদা","গোলাপ"],"correct":1,"explanation":"শাপলা বাংলাদেশের জাতীয় ফুল।"},{"id":3,"category":"বাংলাদেশ","question":"বাংলাদেশের জাতীয় পশু কোনটি?","options":["রয়েল বেঙ্গল টাইগার","বানর","হরিণ","হাতি"],"correct":0,"explanation":"রয়েল বেঙ্গল টাইগার বাংলাদেশের জাতীয় পশু, সুন্দরবনে পাওয়া যায়।"},{"id":4,"category":"বাংলাদেশ","question":"বাংলাদেশের মুদ্রার নাম কী?","options":["টাকা","পাউন্ড","রুপি","ডলার"],"correct":0,"explanation":"বাংলাদেশের মুদ্রা টাকা (BDT)।"},{"id":5,"category":"বাংলাদেশ","question":"বাংলা নববর্ষ পালিত হয় কোন তারিখে?","options":["১৬ ডিসেম্বর","১ জানুয়ারি","১ বৈশাখ","২৬ মার্চ"],"correct":2,"explanation":"পহেলা বৈশাখ বাংলা বছরের প্রথম দিন।"},{"id":6,"category":"বাংলাদেশ","question":"বাংলাদেশের বিজয় দিবস কোন তারিখে?","options":["১৫ আগস্ট","১৬ ডিসেম্বর","২১ ফেব্রুয়ারি","২৬ মার্চ"],"correct":1,"explanation":"১৯৭১ সালের ১৬ ডিসেম্বর বিজয় অর্জিত হয়।"},{"id":7,"category":"বাংলাদেশ","question":"বাংলাদেশের জাতীয় সংগীত 'আমার সোনার বাংলা' কার রচনা?","options":["জসীমউদ্দীন","রবীন্দ্রনাথ ঠাকুর","কাজী নজরুল ইসলাম","সুকান্ত ভট্টাচার্য"],"correct":1,"explanation":"রবীন্দ্রনাথ ঠাকুর এই গানটি রচনা করেন।"},{"id":8,"category":"সাধারণ জ্ঞান","question":"এক সপ্তাহে কত দিন থাকে?","options":["৬ দিন","৭ দিন","৫ দিন","৮ দিন"],"correct":1,"explanation":"এক সপ্তাহে ৭ দিন থাকে।"},{"id":9,"category":"সাধারণ জ্ঞান","question":"এক ডজনে কয়টি থাকে?","options":["২০টি","১০টি","১২টি","১৫টি"],"correct":2,"explanation":"এক ডজন মানে ১২টি।"},{"id":10,"category":"সাধারণ জ্ঞান","question":"ইংরেজি বর্ণমালায় মোট কয়টি অক্ষর আছে?","options":["২৬টি","২৪টি","২৭টি","২৫টি"],"correct":0,"explanation":"ইংরেজি বর্ণমালায় ২৬টি অক্ষর আছে।"},{"id":11,"category":"সাধারণ জ্ঞান","question":"এক মিনিটে কত সেকেন্ড থাকে?","options":["৬০ সেকেন্ড","১০০ সেকেন্ড","৩০ সেকেন্ড","৯০ সেকেন্ড"],"correct":0,"explanation":"এক মিনিটে ৬০ সেকেন্ড থাকে।"},{"id":12,"category":"সাধারণ জ্ঞান","question":"লালবাগ কেল্লা কোন শহরে অবস্থিত?","options":["বরিশাল","সিলেট","ঢাকা","রংপুর"],"correct":2,"explanation":"লালবাগ কেল্লা ঢাকার একটি ঐতিহাসিক মুঘল স্থাপনা।"},{"id":13,"category":"সাধারণ জ্ঞান","question":"এক বছরে কয়টি মাস থাকে?","options":["১৩টি","১০টি","১১টি","১২টি"],"correct":3,"explanation":"এক বছরে ১২টি মাস থাকে।"},{"id":14,"category":"সাধারণ জ্ঞান","question":"কোন রঙ মেশালে সবুজ রঙ পাওয়া যায়?","options":["নীল ও হলুদ","লাল ও কালো","সাদা ও কালো","লাল ও সাদা"],"correct":0,"explanation":"নীল ও হলুদ রঙ মেশালে সবুজ হয়।"},{"id":15,"category":"সাধারণ জ্ঞান","question":"ঘড়ির ছোট কাঁটা কী নির্দেশ করে?","options":["তারিখ","সেকেন্ড","ঘণ্টা","মিনিট"],"correct":2,"explanation":"ঘড়ির ছোট কাঁটা ঘণ্টা নির্দেশ করে।"},{"id":16,"category":"খেলাধুলা","question":"ফুটবল খেলায় এক দলে মাঠে কতজন খেলোয়াড় থাকে?","options":["১০ জন","১১ জন","১২ জন","৯ জন"],"correct":1,"explanation":"ফুটবলে প্রতি দলে মাঠে ১১ জন খেলোয়াড় থাকে।"},{"id":17,"category":"খেলাধুলা","question":"ক্রিকেটে এক ওভারে কয়টি বৈধ বল থাকে?","options":["৫টি","৬টি","৮টি","৪টি"],"correct":1,"explanation":"ক্রিকেটের এক ওভারে ৬টি বৈধ বল থাকে।"},{"id":18,"category":"খেলাধুলা","question":"অলিম্পিক গেমস কত বছর পরপর অনুষ্ঠিত হয়?","options":["২ বছর","৩ বছর","৫ বছর","৪ বছর"],"correct":3,"explanation":"গ্রীষ্মকালীন অলিম্পিক প্রতি ৪ বছর পরপর হয়।"},{"id":19,"category":"খেলাধুলা","question":"ফিফা ফুটবল বিশ্বকাপ কত বছর পরপর হয়?","options":["৪ বছর","৬ বছর","২ বছর","৫ বছর"],"correct":0,"explanation":"ফুটবল বিশ্বকাপ প্রতি ৪ বছর পরপর অনুষ্ঠিত হয়।"},{"id":20,"category":"খেলাধুলা","question":"বাংলাদেশের জাতীয় খেলা কোনটি?","options":["ফুটবল","হকি","ক্রিকেট","কাবাডি"],"correct":3,"explanation":"কাবাডি বাংলাদেশের জাতীয় খেলা।"},{"id":21,"category":"খেলাধুলা","question":"ব্যাডমিন্টন খেলায় কোনটি ব্যবহার করা হয়?","options":["বল","ডিস্ক","পাক","শাটলকক"],"correct":3,"explanation":"ব্যাডমিন্টনে শাটলকক (ফেদার) ব্যবহার করা হয়।"},{"id":22,"category":"খেলাধুলা","question":"ম্যারাথন দৌড়ের দূরত্ব প্রায় কত কিলোমিটার?","options":["৩২ কিমি","৪২ কিমি","২১ কিমি","৫২ কিমি"],"correct":1,"explanation":"ম্যারাথন দৌড়ের দূরত্ব প্রায় ৪২.২ কিলোমিটার।"},{"id":23,"category":"খেলাধুলা","question":"দাবা খেলায় কোন ঘুঁটিটি সবচেয়ে শক্তিশালী?","options":["নৌকা","ঘোড়া","মন্ত্রী (রানী)","রাজা"],"correct":2,"explanation":"মন্ত্রী বা রানী দাবার সবচেয়ে শক্তিশালী ঘুঁটি।"},{"id":24,"category":"বিজ্ঞান","question":"পানির রাসায়নিক সংকেত কোনটি?","options":["CO2","O2","H2O","NaCl"],"correct":2,"explanation":"পানির সংকেত H2O — দুটি হাইড্রোজেন ও একটি অক্সিজেন।"},{"id":25,"category":"বিজ্ঞান","question":"সূর্য আসলে কী?","options":["গ্রহ","উপগ্রহ","নক্ষত্র","ধূমকেতু"],"correct":2,"explanation":"সূর্য একটি নক্ষত্র, নিজের আলো নিজেই তৈরি করে।"},{"id":26,"category":"বিজ্ঞান","question":"পৃথিবীর একমাত্র প্রাকৃতিক উপগ্রহ কোনটি?","options":["মঙ্গল","শুক্র","চাঁদ","বৃহস্পতি"],"correct":2,"explanation":"চাঁদ পৃথিবীর একমাত্র প্রাকৃতিক উপগ্রহ।"},{"id":27,"category":"বিজ্ঞান","question":"উদ্ভিদ কোন প্রক্রিয়ায় খাদ্য তৈরি করে?","options":["সালোকসংশ্লেষণ","বাষ্পীভবন","গাঁজন","শ্বসন"],"correct":0,"explanation":"সালোকসংশ্লেষণে উদ্ভিদ সূর্যের আলো ব্যবহার করে খাদ্য তৈরি করে।"},{"id":28,"category":"বিজ্ঞান","question":"প্রাপ্তবয়স্ক মানুষের শরীরে মোট কয়টি হাড় থাকে?","options":["১৮৬টি","২৪৬টি","২০৬টি","২২৬টি"],"correct":2,"explanation":"প্রাপ্তবয়স্ক মানুষের শরীরে ২০৬টি হাড় থাকে।"},{"id":29,"category":"বিজ্ঞান","question":"অক্সিজেনের রাসায়নিক প্রতীক কোনটি?","options":["Ox","Om","O","Og"],"correct":2,"explanation":"অক্সিজেনের প্রতীক O।"},{"id":30,"category":"বিজ্ঞান","question":"শূন্য মাধ্যমে আলোর গতি প্রতি সেকেন্ডে প্রায় কত?","options":["৩০ হাজার কিমি","৩ হাজার কিমি","৩০ লক্ষ কিমি","৩ লক্ষ কিমি"],"correct":3,"explanation":"আলোর গতি প্রতি সেকেন্ডে প্রায় ৩ লক্ষ কিলোমিটার।"},{"id":31,"category":"বিজ্ঞান","question":"পৃথিবী কোনটির চারদিকে ঘোরে?","options":["মঙ্গল","ধ্রুবতারা","সূর্য","চাঁদ"],"correct":2,"explanation":"পৃথিবী সূর্যের চারদিকে ঘোরে, এতে এক বছর লাগে।"},{"id":32,"category":"ভূগোল","question":"পৃথিবীর সবচেয়ে বড় মহাদেশ কোনটি?","options":["উত্তর আমেরিকা","ইউরোপ","এশিয়া","আফ্রিকা"],"correct":2,"explanation":"এশিয়া পৃথিবীর সবচেয়ে বড় মহাদেশ।"},{"id":33,"category":"ভূগোল","question":"পৃথিবীর সবচেয়ে বড় মহাসাগর কোনটি?","options":["ভারত","প্রশান্ত","আটলান্টিক","আর্কটিক"],"correct":1,"explanation":"প্রশান্ত মহাসাগর পৃথিবীর সবচেয়ে বড় মহাসাগর।"},{"id":34,"category":"ভূগোল","question":"নীল নদ কোন মহাদেশে অবস্থিত?","options":["এশিয়া","ইউরোপ","দক্ষিণ আমেরিকা","আফ্রিকা"],"correct":3,"explanation":"নীল নদ আফ্রিকা মহাদেশে, এটি বিশ্বের দীর্ঘতম নদীগুলোর একটি।"},{"id":35,"category":"ভূগোল","question":"মাউন্ট এভারেস্ট কোন পর্বতমালায় অবস্থিত?","options":["আন্দিজ","আল্পস","রকি","হিমালয়"],"correct":3,"explanation":"এভারেস্ট হিমালয় পর্বতমালায় অবস্থিত।"},{"id":36,"category":"ভূগোল","question":"জাপানের রাজধানী কোনটি?","options":["ব্যাংকক","সিউল","টোকিও","বেইজিং"],"correct":2,"explanation":"টোকিও জাপানের রাজধানী।"},{"id":37,"category":"ভূগোল","question":"অস্ট্রেলিয়ার রাজধানী কোনটি?","options":["সিডনি","মেলবোর্ন","পার্থ","ক্যানবেরা"],"correct":3,"explanation":"ক্যানবেরা অস্ট্রেলিয়ার রাজধানী।"},{"id":38,"category":"ভূগোল","question":"সাহারা মরুভূমি কোন মহাদেশে অবস্থিত?","options":["এশিয়া","দক্ষিণ আমেরিকা","আফ্রিকা","অস্ট্রেলিয়া"],"correct":2,"explanation":"সাহারা বিশ্বের বৃহত্তম উষ্ণ মরুভূমি, আফ্রিকায় অবস্থিত।"},{"id":39,"category":"ভূগোল","question":"বাংলাদেশের দক্ষিণে কোন সাগর অবস্থিত?","options":["বঙ্গোপসাগর","আরব সাগর","লোহিত সাগর","কাস্পিয়ান সাগর"],"correct":0,"explanation":"বাংলাদেশের দক্ষিণে বঙ্গোপসাগর অবস্থিত।"},{"id":40,"category":"বাংলাদেশ","question":"বাংলাদেশের জাতীয় পাখি কোনটি?","options":["টিয়া","দোয়েল","শালিক","কাক"],"correct":1,"explanation":"দোয়েল বাংলাদেশের জাতীয় পাখি।"},{"id":41,"category":"বাংলাদেশ","question":"বাংলাদেশের জাতীয় মাছ কোনটি?","options":["ইলিশ","রুই","কাতলা","পাঙ্গাশ"],"correct":0,"explanation":"ইলিশ বাংলাদেশের জাতীয় মাছ।"},{"id":42,"category":"বাংলাদেশ","question":"বাংলাদেশের জাতীয় ফল কোনটি?","options":["কলা","আম","লিচু","কাঁঠাল"],"correct":3,"explanation":"কাঁঠাল বাংলাদেশের জাতীয় ফল।"},{"id":43,"category":"বাংলাদেশ","question":"বাংলাদেশের জাতীয় গাছ কোনটি?","options":["আম গাছ","সুপারি গাছ","নারিকেল গাছ","বট গাছ"],"correct":0,"explanation":"আম গাছ বাংলাদেশের জাতীয় গাছ।"},{"id":44,"category":"বাংলাদেশ","question":"আয়তনে বাংলাদেশের সবচেয়ে বড় জেলা কোনটি?","options":["খুলনা","সিলেট","রাঙামাটি","ঢাকা"],"correct":2,"explanation":"রাঙামাটি আয়তনে বাংলাদেশের সবচেয়ে বড় জেলা।"},{"id":45,"category":"বাংলাদেশ","question":"বাংলাদেশের ভেতর দিয়ে প্রবাহিত দীর্ঘতম নদী কোনটি?","options":["মেঘনা","যমুনা","কর্ণফুলী","পদ্মা"],"correct":0,"explanation":"মেঘনা বাংলাদেশের দীর্ঘতম নদী।"},{"id":46,"category":"বাংলাদেশ","question":"বাংলাদেশের প্রথম রাষ্ট্রপতি কে ছিলেন?","options":["জিয়াউর রহমান","শেখ মুজিবুর রহমান","তাজউদ্দীন আহমদ","খন্দকার মোশতাক"],"correct":1,"explanation":"বঙ্গবন্ধু শেখ মুজিবুর রহমান বাংলাদেশের প্রথম রাষ্ট্রপতি।"},{"id":47,"category":"বাংলাদেশ","question":"ভাষা আন্দোলন কোন সালে হয়েছিল?","options":["১৯৬৯","১৯৭১","১৯৪৭","১৯৫২"],"correct":3,"explanation":"১৯৫২ সালে ভাষা আন্দোলন হয়েছিল।"},{"id":48,"category":"বাংলাদেশ","question":"আন্তর্জাতিক মাতৃভাষা দিবস কোন তারিখে পালিত হয়?","options":["২১ ফেব্রুয়ারি","১৬ ডিসেম্বর","১৪ এপ্রিল","২৬ মার্চ"],"correct":0,"explanation":"২১ ফেব্রুয়ারি আন্তর্জাতিক মাতৃভাষা দিবস।"},{"id":49,"category":"বাংলাদেশ","question":"জাতীয় সংসদ ভবনের স্থপতি কে?","options":["মাজহারুল ইসলাম","লুই আই কান","ফজলুর রহমান খান","রবিউল হুসাইন"],"correct":1,"explanation":"মার্কিন স্থপতি লুই আই কান সংসদ ভবনের নকশা করেন।"},{"id":50,"category":"বাংলাদেশ","question":"সুন্দরবনের প্রধান অংশ কোন জেলায় অবস্থিত?","options":["নোয়াখালী","বাগেরহাট","পটুয়াখালী","বরিশাল"],"correct":1,"explanation":"সুন্দরবনের বড় অংশ বাগেরহাট জেলায় অবস্থিত।"},{"id":51,"category":"বাংলাদেশ","question":"বাংলাদেশের সবচেয়ে বড় সমুদ্র সৈকত কোনটি?","options":["পতেঙ্গা","সেন্ট মার্টিন","কুয়াকাটা","কক্সবাজার"],"correct":3,"explanation":"কক্সবাজার বিশ্বের অন্যতম দীর্ঘ প্রাকৃতিক সমুদ্র সৈকত।"},{"id":52,"category":"বাংলাদেশ","question":"মুক্তিযুদ্ধে বাংলাদেশ বাহিনীর সর্বাধিনায়ক কে ছিলেন?","options":["এ কে খন্দকার","জেনারেল ওসমানী","খালেদ মোশাররফ","জিয়াউর রহমান"],"correct":1,"explanation":"জেনারেল এম এ জি ওসমানী ছিলেন সর্বাধিনায়ক।"},{"id":53,"category":"বাংলাদেশ","question":"জাতীয় পতাকার লাল বৃত্ত কীসের প্রতীক?","options":["উদীয়মান সূর্য","ফুল","তারা","চাঁদ"],"correct":0,"explanation":"লাল বৃত্ত উদীয়মান সূর্যের প্রতীক।"},{"id":54,"category":"বাংলাদেশ","question":"বাংলাদেশে প্রশাসনিক বিভাগ কয়টি?","options":["৭টি","৮টি","৬টি","৯টি"],"correct":1,"explanation":"বাংলাদেশে ৮টি প্রশাসনিক বিভাগ আছে।"},{"id":55,"category":"বাংলাদেশ","question":"সরকারিভাবে স্বীকৃত বাংলাদেশের সর্বোচ্চ পর্বতশৃঙ্গ কোনটি?","options":["কেওক্রাডং","তাজিংডং","মদক টুং","যোগী হাফং"],"correct":1,"explanation":"তাজিংডং (বিজয়) সরকারিভাবে স্বীকৃত সর্বোচ্চ শৃঙ্গ।"},{"id":56,"category":"সাধারণ জ্ঞান","question":"এক কিলোমিটারে কত মিটার থাকে?","options":["১০০০","১০০০০","১০০","৫০০"],"correct":0,"explanation":"১ কিলোমিটার = ১০০০ মিটার।"},{"id":57,"category":"সাধারণ জ্ঞান","question":"এক লিটারে কত মিলিলিটার থাকে?","options":["৫০০০","১০০০","১০০","৫০০"],"correct":1,"explanation":"১ লিটার = ১০০০ মিলিলিটার।"},{"id":58,"category":"সাধারণ জ্ঞান","question":"বাংলা বর্ণমালায় স্বরবর্ণ কয়টি?","options":["১০টি","৯টি","১১টি","১২টি"],"correct":2,"explanation":"বাংলায় স্বরবর্ণ ১১টি।"},{"id":59,"category":"সাধারণ জ্ঞান","question":"ইংরেজি বর্ণমালায় vowel কয়টি?","options":["৬টি","৭টি","৫টি","৪টি"],"correct":2,"explanation":"ইংরেজিতে vowel ৫টি: a, e, i, o, u।"},{"id":60,"category":"সাধারণ জ্ঞান","question":"এক ঘণ্টায় কত মিনিট থাকে?","options":["৬০","৩০","৯০","১২০"],"correct":0,"explanation":"১ ঘণ্টা = ৬০ মিনিট।"},{"id":61,"category":"সাধারণ জ্ঞান","question":"রংধনুতে মোট কয়টি রঙ থাকে?","options":["৮টি","৭টি","৫টি","৬টি"],"correct":1,"explanation":"রংধনুতে ৭টি রঙ থাকে।"},{"id":62,"category":"সাধারণ জ্ঞান","question":"কম্পিউটারের 'মস্তিষ্ক' বলা হয় কোনটিকে?","options":["কিবোর্ড","মনিটর","হার্ডডিস্ক","CPU"],"correct":3,"explanation":"CPU-কে কম্পিউটারের মস্তিষ্ক বলা হয়।"},{"id":63,"category":"সাধারণ জ্ঞান","question":"ওয়েব ঠিকানায় 'www'-এর পূর্ণরূপ কী?","options":["Wide World Web","World Wide Web","Web World Wide","World Web Window"],"correct":1,"explanation":"www মানে World Wide Web।"},{"id":64,"category":"সাধারণ জ্ঞান","question":"টেলিফোন আবিষ্কার করেন কে?","options":["টমাস এডিসন","নিকোলা টেসলা","আলেকজান্ডার গ্রাহাম বেল","মার্কোনি"],"correct":2,"explanation":"আলেকজান্ডার গ্রাহাম বেল টেলিফোন আবিষ্কার করেন।"},{"id":65,"category":"সাধারণ জ্ঞান","question":"বৈদ্যুতিক বাল্ব জনপ্রিয় করার কৃতিত্ব কার?","options":["টমাস এডিসন","আইনস্টাইন","নিউটন","গ্যালিলিও"],"correct":0,"explanation":"টমাস এডিসন বৈদ্যুতিক বাল্ব জনপ্রিয় করেন।"},{"id":66,"category":"সাধারণ জ্ঞান","question":"এক টাকায় কত পয়সা থাকে?","options":["২০০","৫০","১০","১০০"],"correct":3,"explanation":"১ টাকা = ১০০ পয়সা।"},{"id":67,"category":"সাধারণ জ্ঞান","question":"অধিবর্ষে (লিপ ইয়ারে) ফেব্রুয়ারি মাসে কত দিন থাকে?","options":["২৯","৩১","৩০","২৮"],"correct":0,"explanation":"অধিবর্ষে ফেব্রুয়ারিতে ২৯ দিন থাকে।"},{"id":68,"category":"সাধারণ জ্ঞান","question":"বাংলাদেশে সাপ্তাহিক ছুটির দিন কোন দুটি?","options":["শুক্রবার ও শনিবার","শনিবার ও রবিবার","রবিবার ও সোমবার","বৃহস্পতিবার ও শুক্রবার"],"correct":0,"explanation":"বাংলাদেশে শুক্রবার ও শনিবার সাপ্তাহিক ছুটি।"},{"id":69,"category":"সাধারণ জ্ঞান","question":"বাংলা বর্ণমালায় মোট বর্ণ কয়টি?","options":["৫৫টি","৫০টি","৪৫টি","৪০টি"],"correct":1,"explanation":"বাংলা বর্ণমালায় ১১টি স্বরবর্ণ ও ৩৯টি ব্যঞ্জনবর্ণ মিলে ৫০টি বর্ণ।"},{"id":70,"category":"সাধারণ জ্ঞান","question":"মাতৃভাষা হিসেবে বিশ্বে সবচেয়ে বেশি মানুষ কোন ভাষায় কথা বলে?","options":["ইংরেজি","স্প্যানিশ","ম্যান্ডারিন চীনা","হিন্দি"],"correct":2,"explanation":"ম্যান্ডারিন চীনা সবচেয়ে বেশি মানুষের মাতৃভাষা।"},{"id":71,"category":"সাধারণ জ্ঞান","question":"গাড়ির গতি মাপার যন্ত্রের নাম কী?","options":["ওডোমিটার","স্পিডোমিটার","থার্মোমিটার","ব্যারোমিটার"],"correct":1,"explanation":"স্পিডোমিটার দিয়ে গাড়ির গতি মাপা হয়।"},{"id":72,"category":"খেলাধুলা","question":"ক্রিকেটে এক ইনিংসে কয়টি উইকেট পড়লে দল অলআউট হয়?","options":["১০টি","১১টি","১২টি","৯টি"],"correct":0,"explanation":"১০ উইকেট পড়লে দল অলআউট হয়।"},{"id":73,"category":"খেলাধুলা","question":"টেস্ট ক্রিকেট ম্যাচ সর্বোচ্চ কত দিনের হয়?","options":["৩ দিন","৪ দিন","৭ দিন","৫ দিন"],"correct":3,"explanation":"টেস্ট ম্যাচ সর্বোচ্চ ৫ দিনের হয়।"},{"id":74,"category":"খেলাধুলা","question":"ফুটবল বিশ্বকাপে সবচেয়ে বেশি শিরোপা জিতেছে কোন দেশ?","options":["আর্জেন্টিনা","ইতালি","জার্মানি","ব্রাজিল"],"correct":3,"explanation":"ব্রাজিল ৫ বার বিশ্বকাপ জিতেছে।"},{"id":75,"category":"খেলাধুলা","question":"অলিম্পিক পতাকায় কয়টি রিং থাকে?","options":["৬টি","৭টি","৪টি","৫টি"],"correct":3,"explanation":"অলিম্পিক পতাকায় ৫টি রিং থাকে।"},{"id":76,"category":"খেলাধুলা","question":"টেনিসে একটি সেট জিততে সাধারণত কমপক্ষে কত গেম জিততে হয়?","options":["৭","৬","৫","৪"],"correct":1,"explanation":"সাধারণত ৬ গেম জিতলে সেট জেতা হয়।"},{"id":77,"category":"খেলাধুলা","question":"বাংলাদেশ প্রথম ওয়ানডে ম্যাচ জিতেছিল কোন দলের বিপক্ষে?","options":["ভারত","শ্রীলঙ্কা","পাকিস্তান","কেনিয়া"],"correct":3,"explanation":"১৯৯৮ সালে কেনিয়ার বিপক্ষে বাংলাদেশ প্রথম ওয়ানডে জেতে।"},{"id":78,"category":"খেলাধুলা","question":"বাংলাদেশের প্রথম টেস্ট ম্যাচের প্রতিপক্ষ কোন দল ছিল?","options":["অস্ট্রেলিয়া","পাকিস্তান","ভারত","জিম্বাবুয়ে"],"correct":2,"explanation":"২০০০ সালে ভারতের বিপক্ষে বাংলাদেশ প্রথম টেস্ট খেলে।"},{"id":79,"category":"খেলাধুলা","question":"ব্যাডমিন্টনে এক গেম জিততে কত পয়েন্ট লাগে?","options":["১৫","২৫","১১","২১"],"correct":3,"explanation":"ব্যাডমিন্টনে ২১ পয়েন্টে এক গেম জেতা হয়।"},{"id":80,"category":"খেলাধুলা","question":"কাবাডিতে এক দলে মাঠে কতজন খেলোয়াড় থাকে?","options":["৬ জন","৫ জন","৯ জন","৭ জন"],"correct":3,"explanation":"কাবাডিতে প্রতি দলে ৭ জন খেলোয়াড় মাঠে থাকে।"},{"id":81,"category":"খেলাধুলা","question":"হকি খেলায় এক দলে মাঠে কতজন খেলোয়াড় থাকে?","options":["১১ জন","১০ জন","৯ জন","১২ জন"],"correct":0,"explanation":"হকিতে প্রতি দলে ১১ জন খেলোয়াড় থাকে।"},{"id":82,"category":"খেলাধুলা","question":"দাবার বোর্ডে মোট কয়টি ঘর থাকে?","options":["৮১টি","৪৮টি","৩২টি","৬৪টি"],"correct":3,"explanation":"দাবার বোর্ডে ৮×৮ = ৬৪টি ঘর থাকে।"},{"id":83,"category":"খেলাধুলা","question":"ফুটবলে পেনাল্টি স্পট গোললাইন থেকে কত দূরে থাকে?","options":["১২ গজ","১০ গজ","১৫ গজ","৮ গজ"],"correct":0,"explanation":"পেনাল্টি স্পট গোললাইন থেকে ১২ গজ (প্রায় ১১ মিটার) দূরে।"},{"id":84,"category":"খেলাধুলা","question":"ক্রিকেটে 'হ্যাটট্রিক' বলতে কী বোঝায়?","options":["পরপর তিন বলে তিন উইকেট","এক ওভারে তিন উইকেট","তিনটি সেঞ্চুরি","তিন বলে তিন ছক্কা"],"correct":0,"explanation":"পরপর তিন বলে তিন উইকেট নিলে হ্যাটট্রিক হয়।"},{"id":85,"category":"খেলাধুলা","question":"ভলিবলে এক দলে মাঠে কতজন খেলোয়াড় থাকে?","options":["৭ জন","৫ জন","৮ জন","৬ জন"],"correct":3,"explanation":"ভলিবলে প্রতি দলে ৬ জন খেলোয়াড় থাকে।"},{"id":86,"category":"খেলাধুলা","question":"সাঁতারে সবচেয়ে দ্রুতগতির স্ট্রোক কোনটি?","options":["ব্রেস্টস্ট্রোক","ব্যাকস্ট্রোক","ফ্রিস্টাইল","বাটারফ্লাই"],"correct":2,"explanation":"ফ্রিস্টাইল সবচেয়ে দ্রুতগতির সাঁতার।"},{"id":87,"category":"খেলাধুলা","question":"টেবিল টেনিসে এক গেম জিততে কত পয়েন্ট লাগে?","options":["১১","২৫","২১","১৫"],"correct":0,"explanation":"টেবিল টেনিসে ১১ পয়েন্টে এক গেম জেতা হয়।"},{"id":88,"category":"বিজ্ঞান","question":"মানুষের শরীরের সবচেয়ে বড় অঙ্গ কোনটি?","options":["যকৃৎ","ত্বক","মস্তিষ্ক","হৃৎপিণ্ড"],"correct":1,"explanation":"ত্বক মানুষের শরীরের সবচেয়ে বড় অঙ্গ।"},{"id":89,"category":"বিজ্ঞান","question":"রক্তের লাল রঙের জন্য দায়ী উপাদান কোনটি?","options":["শ্বেতকণিকা","প্লাজমা","হিমোগ্লোবিন","প্লাটিলেট"],"correct":2,"explanation":"হিমোগ্লোবিনের কারণে রক্ত লাল দেখায়।"},{"id":90,"category":"বিজ্ঞান","question":"সালোকসংশ্লেষণে উদ্ভিদ কোন গ্যাস গ্রহণ করে?","options":["হাইড্রোজেন","কার্বন ডাই-অক্সাইড","অক্সিজেন","নাইট্রোজেন"],"correct":1,"explanation":"উদ্ভিদ কার্বন ডাই-অক্সাইড গ্রহণ করে খাদ্য তৈরি করে।"},{"id":91,"category":"বিজ্ঞান","question":"পৃথিবীর সবচেয়ে কাছের নক্ষত্র কোনটি?","options":["সিরিয়াস","প্রক্সিমা সেন্টাউরি","ধ্রুবতারা","সূর্য"],"correct":3,"explanation":"সূর্য পৃথিবীর সবচেয়ে কাছের নক্ষত্র।"},{"id":92,"category":"বিজ্ঞান","question":"সৌরজগতের সবচেয়ে বড় গ্রহ কোনটি?","options":["বৃহস্পতি","শনি","পৃথিবী","নেপচুন"],"correct":0,"explanation":"বৃহস্পতি সৌরজগতের সবচেয়ে বড় গ্রহ।"},{"id":93,"category":"বিজ্ঞান","question":"'লাল গ্রহ' বলা হয় কোন গ্রহকে?","options":["শনি","বুধ","শুক্র","মঙ্গল"],"correct":3,"explanation":"মঙ্গল গ্রহকে লাল গ্রহ বলা হয়।"},{"id":94,"category":"বিজ্ঞান","question":"প্রাপ্তবয়স্ক মানুষের শরীরে পানির পরিমাণ প্রায় কত শতাংশ?","options":["৮০%","৩০%","৬০%","৪৫%"],"correct":2,"explanation":"মানুষের শরীরের প্রায় ৬০% পানি।"},{"id":95,"category":"বিজ্ঞান","question":"সূর্যের আলো থেকে শরীরে কোন ভিটামিন তৈরি হয়?","options":["ভিটামিন D","ভিটামিন C","ভিটামিন B12","ভিটামিন A"],"correct":0,"explanation":"সূর্যের আলোতে শরীরে ভিটামিন D তৈরি হয়।"},{"id":96,"category":"বিজ্ঞান","question":"লোহায় মরিচা পড়ার প্রধান কারণ কী?","options":["শুধু পানি","শুধু তাপ","চুম্বকত্ব","অক্সিজেন ও পানির সংস্পর্শ"],"correct":3,"explanation":"অক্সিজেন ও পানির সংস্পর্শে লোহায় মরিচা পড়ে।"},{"id":97,"category":"বিজ্ঞান","question":"বরফ গলে পানি হওয়া কোন ধরনের পরিবর্তন?","options":["ভৌত পরিবর্তন","জৈব পরিবর্তন","রাসায়নিক পরিবর্তন","পারমাণবিক পরিবর্তন"],"correct":0,"explanation":"বরফ গলা ভৌত পরিবর্তন, পদার্থের গঠন বদলায় না।"},{"id":98,"category":"বিজ্ঞান","question":"'মরুভূমির জাহাজ' বলা হয় কোন প্রাণীকে?","options":["হাতি","উট","গাধা","ঘোড়া"],"correct":1,"explanation":"উটকে মরুভূমির জাহাজ বলা হয়।"},{"id":99,"category":"বিজ্ঞান","question":"ডিম পাড়ে এমন স্তন্যপায়ী প্রাণী কোনটি?","options":["ক্যাঙ্গারু","প্লাটিপাস","বাদুড়","তিমি"],"correct":1,"explanation":"প্লাটিপাস ডিম পাড়ে, তবু স্তন্যপায়ী।"},{"id":100,"category":"বিজ্ঞান","question":"মানুষের হৃৎপিণ্ডে কয়টি প্রকোষ্ঠ থাকে?","options":["২টি","৫টি","৩টি","৪টি"],"correct":3,"explanation":"মানুষের হৃৎপিণ্ডে ৪টি প্রকোষ্ঠ থাকে।"},{"id":101,"category":"বিজ্ঞান","question":"শব্দ কোন মাধ্যমে সবচেয়ে দ্রুত ছড়ায়?","options":["বাতাসে","শূন্য মাধ্যমে","পানিতে","কঠিন মাধ্যমে"],"correct":3,"explanation":"কঠিন মাধ্যমে শব্দ সবচেয়ে দ্রুত ছড়ায়।"},{"id":102,"category":"বিজ্ঞান","question":"বায়ুমণ্ডলে সবচেয়ে বেশি পরিমাণে কোন গ্যাস থাকে?","options":["কার্বন ডাই-অক্সাইড","অক্সিজেন","নাইট্রোজেন","আর্গন"],"correct":2,"explanation":"বায়ুমণ্ডলের প্রায় ৭৮% নাইট্রোজেন।"},{"id":103,"category":"বিজ্ঞান","question":"কোনটি নবায়নযোগ্য শক্তির উৎস?","options":["কয়লা","পেট্রোল","সৌরশক্তি","প্রাকৃতিক গ্যাস"],"correct":2,"explanation":"সৌরশক্তি নবায়নযোগ্য শক্তির উৎস।"},{"id":104,"category":"ভূগোল","question":"পৃথিবীর সবচেয়ে ছোট মহাদেশ কোনটি?","options":["ইউরোপ","আফ্রিকা","দক্ষিণ আমেরিকা","অস্ট্রেলিয়া (ওশেনিয়া)"],"correct":3,"explanation":"অস্ট্রেলিয়া (ওশেনিয়া) সবচেয়ে ছোট মহাদেশ।"},{"id":105,"category":"ভূগোল","question":"ফ্রান্সের রাজধানী কোনটি?","options":["বার্লিন","লন্ডন","প্যারিস","মাদ্রিদ"],"correct":2,"explanation":"প্যারিস ফ্রান্সের রাজধানী।"},{"id":106,"category":"ভূগোল","question":"যুক্তরাজ্যের রাজধানী কোনটি?","options":["লন্ডন","এডিনবরা","ডাবলিন","কার্ডিফ"],"correct":0,"explanation":"লন্ডন যুক্তরাজ্যের রাজধানী।"},{"id":107,"category":"ভূগোল","question":"ভারতের রাজধানী কোনটি?","options":["চেন্নাই","নয়াদিল্লি","মুম্বাই","কলকাতা"],"correct":1,"explanation":"নয়াদিল্লি ভারতের রাজধানী।"},{"id":108,"category":"ভূগোল","question":"পৃথিবীর দীর্ঘতম নদী কোনটি?","options":["মিসিসিপি","নীল নদ","ইয়াংসি","আমাজন"],"correct":1,"explanation":"নীল নদ পৃথিবীর দীর্ঘতম নদী।"},{"id":109,"category":"ভূগোল","question":"আমাজন বন কোন মহাদেশে অবস্থিত?","options":["এশিয়া","উত্তর আমেরিকা","দক্ষিণ আমেরিকা","আফ্রিকা"],"correct":2,"explanation":"আমাজন বন দক্ষিণ আমেরিকায় অবস্থিত।"},{"id":110,"category":"ভূগোল","question":"গ্রেট ব্যারিয়ার রিফ কোন দেশের উপকূলে অবস্থিত?","options":["জাপান","ব্রাজিল","মেক্সিকো","অস্ট্রেলিয়া"],"correct":3,"explanation":"গ্রেট ব্যারিয়ার রিফ অস্ট্রেলিয়ার উপকূলে অবস্থিত।"},{"id":111,"category":"ভূগোল","question":"তাজমহল কোন শহরে অবস্থিত?","options":["আগ্রা","জয়পুর","লখনউ","দিল্লি"],"correct":0,"explanation":"তাজমহল ভারতের আগ্রা শহরে অবস্থিত।"},{"id":112,"category":"ভূগোল","question":"বাংলাদেশের দক্ষিণ-পূর্বে কোন দেশ অবস্থিত?","options":["শ্রীলঙ্কা","নেপাল","মিয়ানমার","ভুটান"],"correct":2,"explanation":"বাংলাদেশের দক্ষিণ-পূর্বে মিয়ানমার অবস্থিত।"},{"id":113,"category":"ভূগোল","question":"পৃথিবীর সবচেয়ে গভীর মহাসাগরীয় খাত কোনটি?","options":["পুয়ের্তো রিকো খাত","মারিয়ানা ট্রেঞ্চ","জাভা খাত","টোঙ্গা খাত"],"correct":1,"explanation":"মারিয়ানা ট্রেঞ্চ পৃথিবীর সবচেয়ে গভীর খাত।"},{"id":114,"category":"ভূগোল","question":"কোন মহাদেশে কোনো স্থায়ী জনবসতি নেই?","options":["আফ্রিকা","ওশেনিয়া","ইউরোপ","অ্যান্টার্কটিকা"],"correct":3,"explanation":"অ্যান্টার্কটিকায় স্থায়ী জনবসতি নেই।"},{"id":115,"category":"ভূগোল","question":"'সূর্যোদয়ের দেশ' বলা হয় কোন দেশকে?","options":["জাপান","থাইল্যান্ড","চীন","কোরিয়া"],"correct":0,"explanation":"জাপানকে সূর্যোদয়ের দেশ বলা হয়।"},{"id":116,"category":"ভূগোল","question":"মিসরের রাজধানী কোনটি?","options":["কায়রো","আলেকজান্দ্রিয়া","গিজা","লুক্সর"],"correct":0,"explanation":"কায়রো মিসরের রাজধানী।"},{"id":117,"category":"ভূগোল","question":"আমেরিকা যুক্তরাষ্ট্রের রাজধানী কোনটি?","options":["নিউ ইয়র্ক","লস অ্যাঞ্জেলেস","ওয়াশিংটন ডি.সি.","শিকাগো"],"correct":2,"explanation":"ওয়াশিংটন ডি.সি. যুক্তরাষ্ট্রের রাজধানী।"},{"id":118,"category":"ভূগোল","question":"পৃথিবীর সবচেয়ে বড় দ্বীপ কোনটি?","options":["সুমাত্রা","গ্রিনল্যান্ড","বোর্নিও","মাদাগাস্কার"],"correct":1,"explanation":"গ্রিনল্যান্ড পৃথিবীর সবচেয়ে বড় দ্বীপ।"},{"id":119,"category":"ভূগোল","question":"ভূমধ্যসাগর কোন দুই মহাদেশের মাঝে অবস্থিত?","options":["আফ্রিকা ও ওশেনিয়া","ইউরোপ ও আফ্রিকা","এশিয়া ও আফ্রিকা","ইউরোপ ও এশিয়া"],"correct":1,"explanation":"ভূমধ্যসাগর ইউরোপ ও আফ্রিকার মাঝে অবস্থিত।"}];
+
+      var ROUND_SIZE = 5;
+      var POINTS_PER_CORRECT = 10;
+      var BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+      var LETTERS = ["ক", "খ", "গ", "ঘ"];
+
+      function bn(n) {
+        return String(n).replace(/[0-9]/g, function (d) { return BN_DIGITS[Number(d)]; });
+      }
+      function shuffle(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+      function $(id) { return document.getElementById(id); }
+
+      // Telegram Mini App setup — guarded so the page also works in a normal browser.
+      var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+      var inTelegram = !!(tg && tg.initData);
+      if (tg) {
+        try { tg.ready(); } catch (e) {}
+        try { tg.expand(); } catch (e) {}
+      }
+
+      var round = [];
+      var answers = [];
+      var current = 0;
+      var answered = false;
+
+      function showScreen(name) {
+        ["home", "question", "result"].forEach(function (s) {
+          $("screen-" + s).classList.toggle("active", s === name);
+        });
+        $("ad-top").style.display = name === "result" ? "none" : "";
+        window.scrollTo(0, 0);
+      }
+
+      function startRound() {
+        round = shuffle(QUESTIONS).slice(0, ROUND_SIZE);
+        answers = [];
+        current = 0;
+        showScreen("question");
+        renderQuestion();
+      }
+
+      function renderQuestion() {
+        answered = false;
+        var q = round[current];
+        $("q-progress").textContent = "প্রশ্ন " + bn(current + 1) + "/" + bn(ROUND_SIZE);
+        $("q-category").textContent = q.category;
+        $("progress-fill").style.width = (current / ROUND_SIZE * 100) + "%";
+        $("q-text").textContent = q.question;
+        $("q-feedback").classList.remove("show");
+        var order = shuffle(q.options.map(function (text, i) {
+          return { text: text, originalIndex: i };
+        }));
+        var box = $("q-options");
+        box.innerHTML = "";
+        order.forEach(function (opt, pos) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "option";
+          btn.setAttribute("data-original-index", String(opt.originalIndex));
+          var letter = document.createElement("span");
+          letter.className = "letter";
+          letter.textContent = LETTERS[pos];
+          var label = document.createElement("span");
+          label.textContent = opt.text;
+          btn.appendChild(letter);
+          btn.appendChild(label);
+          btn.addEventListener("click", function () { choose(btn, opt.originalIndex); });
+          box.appendChild(btn);
+        });
+      }
+
+      function choose(btn, originalIndex) {
+        if (answered) return;
+        answered = true;
+        var q = round[current];
+        answers.push(originalIndex);
+        var isCorrect = originalIndex === q.correct;
+        var buttons = $("q-options").querySelectorAll(".option");
+        buttons.forEach(function (b) {
+          b.disabled = true;
+          var idx = Number(b.getAttribute("data-original-index"));
+          if (idx === q.correct) b.classList.add("correct");
+          else if (b === btn) b.classList.add("wrong");
+          else b.classList.add("dim");
+        });
+        $("progress-fill").style.width = ((current + 1) / ROUND_SIZE * 100) + "%";
+        var verdict = $("q-verdict");
+        verdict.textContent = isCorrect
+          ? "✅ সঠিক উত্তর! +" + bn(POINTS_PER_CORRECT) + " পয়েন্ট"
+          : "❌ ভুল উত্তর";
+        verdict.className = "verdict " + (isCorrect ? "good" : "bad");
+        $("q-explanation").textContent = q.explanation || "";
+        $("btn-next").textContent = current === ROUND_SIZE - 1 ? "ফলাফল দেখুন" : "পরের প্রশ্ন";
+        $("q-feedback").classList.add("show");
+      }
+
+      function showResult() {
+        var correctCount = 0;
+        round.forEach(function (q, i) {
+          if (answers[i] === q.correct) correctCount++;
+        });
+        var points = correctCount * POINTS_PER_CORRECT;
+        $("result-score").textContent =
+          bn(ROUND_SIZE) + "টি প্রশ্নের মধ্যে " + bn(correctCount) + "টি সঠিক উত্তর দিয়েছেন।";
+        $("result-points").textContent = bn(points) + " পয়েন্ট";
+        $("tg-note").classList.toggle("show", !inTelegram);
+        showScreen("result");
+      }
+
+      $("btn-start").addEventListener("click", startRound);
+      $("btn-again").addEventListener("click", startRound);
+      $("btn-next").addEventListener("click", function () {
+        if (current < ROUND_SIZE - 1) {
+          current++;
+          renderQuestion();
+          window.scrollTo(0, 0);
+        } else {
+          showResult();
+        }
+      });
+      $("btn-send").addEventListener("click", function () {
+        if (!inTelegram) {
+          $("tg-note").classList.add("show");
+          return;
+        }
+        var payload = {
+          type: "quiz_result",
+          question_ids: round.map(function (q) { return q.id; }),
+          answers: answers.slice()
+        };
+        tg.sendData(JSON.stringify(payload));
+        tg.close();
+      });
+    </script>
+  </body>
+</html>
