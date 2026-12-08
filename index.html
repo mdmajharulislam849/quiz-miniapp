@@ -384,7 +384,6 @@
           };
         </script>
         <script data-cfasync="false" src="https://bancadeltempoidea.org/22/e437ed787ac87ccc76a0badd4429d335"></script>
-        <a class="ad-fallback" id="ad-top-fallback" href="https://auctionr.org/4/2df4ec5825c7c0c326e8f5a0ef5173b2" target="_blank" rel="noopener noreferrer">📢 বিজ্ঞাপন দেখুন</a>
       </div>
 
       <!-- Home screen -->
@@ -430,7 +429,6 @@
             <div class="ad-slot" id="ad-feedback">
               <span class="ad-label">বিজ্ঞাপন</span>
               <div id="ad-feedback-box"></div>
-              <a class="ad-fallback" id="ad-feedback-fallback" href="https://auctionr.org/4/2df4ec5825c7c0c326e8f5a0ef5173b2" target="_blank" rel="noopener noreferrer">📢 বিজ্ঞাপন দেখুন</a>
             </div>
             <button class="big-btn" id="btn-next" type="button">পরের প্রশ্ন</button>
           </div>
@@ -454,7 +452,6 @@
           <span class="ad-label">বিজ্ঞাপন</span>
           <script async fetchpriority="high" data-cfasync="false" src="https://bancadeltempoidea.org/21/81ff40d54e4f51c18aa19c8025a8909b"></script>
           <div id="container-81ff40d54e4f51c18aa19c8025a8909b"></div>
-          <a class="ad-fallback" id="ad-result-fallback" href="https://auctionr.org/4/2df4ec5825c7c0c326e8f5a0ef5173b2" target="_blank" rel="noopener noreferrer">📢 বিজ্ঞাপন দেখুন</a>
         </div>
       </section>
     </div>
@@ -491,22 +488,14 @@
         try { tg.expand(); } catch (e) {}
       }
 
-      // ---- Ads: load the feedback banner when it becomes visible, and
-      // show a sponsor button if a slot stays empty (no ad fill). ----
-      function slotHasAd(el) {
-        return !!(el && el.querySelector("iframe, img, ins, a:not(.ad-fallback)"));
-      }
-      function watchFallback(slotId, fallbackId, boxEl) {
-        setTimeout(function () {
-          var slot = $(slotId);
-          var filled = boxEl ? slotHasAd(boxEl) : slotHasAd(slot);
-          if (!filled) $(fallbackId).classList.add("show");
-        }, 5000);
-      }
+      // ---- Ads: load the feedback banner when it becomes visible.
+      // After each round ends, the Smartlink ad opens automatically
+      // (interstitial style, once per round). Points never depend on it.
+      var SMARTLINK_URL = "https://auctionr.org/4/2df4ec5825c7c0c326e8f5a0ef5173b2";
+      var roundEndAdShown = false;
       function loadFeedbackAd() {
         var box = $("ad-feedback-box");
         box.innerHTML = "";
-        $("ad-feedback-fallback").classList.remove("show");
         window.atOptions = {
           'key': 'a8ed3ca0e5ec4c7a8f4399014d331e6c',
           'format': 'iframe',
@@ -518,9 +507,20 @@
         s.setAttribute("data-cfasync", "false");
         s.src = "https://bancadeltempoidea.org/22/a8ed3ca0e5ec4c7a8f4399014d331e6c";
         box.appendChild(s);
-        watchFallback("ad-feedback", "ad-feedback-fallback", box);
       }
-      watchFallback("ad-top", "ad-top-fallback", null);
+      function openRoundEndAd() {
+        if (roundEndAdShown) return;
+        roundEndAdShown = true;
+        setTimeout(function () {
+          try {
+            if (inTelegram && tg && typeof tg.openLink === "function") {
+              tg.openLink(SMARTLINK_URL);
+            } else {
+              window.open(SMARTLINK_URL, "_blank");
+            }
+          } catch (e) {}
+        }, 900);
+      }
 
       var round = [];
       var answers = [];
@@ -536,6 +536,7 @@
       }
 
       function startRound() {
+        roundEndAdShown = false;
         round = shuffle(QUESTIONS).slice(0, ROUND_SIZE);
         answers = [];
         current = 0;
@@ -610,7 +611,7 @@
         $("result-points").textContent = bn(points) + " পয়েন্ট";
         $("tg-note").classList.toggle("show", !inTelegram);
         showScreen("result");
-        watchFallback("ad-result", "ad-result-fallback", $("container-81ff40d54e4f51c18aa19c8025a8909b"));
+        openRoundEndAd();
       }
 
       $("btn-start").addEventListener("click", startRound);
