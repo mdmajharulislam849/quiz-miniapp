@@ -380,6 +380,11 @@
       @keyframes correctPulse { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
       .option.hidden-opt { display: none; }
       .profile-card { margin: 14px 0; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(124,58,237,0.35); background: linear-gradient(135deg, rgba(124,58,237,0.10), rgba(245,158,11,0.10)); }
+      .tournament-card { margin: 14px 0; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(245,158,11,0.55); background: linear-gradient(135deg, rgba(245,158,11,0.16), rgba(239,68,68,0.10)); }
+      .tournament-card h2 { margin: 0 0 6px; font-size: 1.05rem; }
+      .tournament-card p { margin: 0; font-size: 0.92rem; line-height: 1.5; }
+      .sponsor-slot { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; padding: 12px 14px; border-radius: 14px; border: 1px dashed rgba(124,58,237,0.5); text-decoration: none; color: inherit; font-size: 0.92rem; }
+      .sponsor-tag { flex: none; padding: 2px 8px; border-radius: 999px; background: rgba(124,58,237,0.18); font-size: 0.75rem; font-weight: 700; }
       .profile-card h2 { margin: 0 0 8px; font-size: 1.05rem; }
       .profile-stats { display: flex; gap: 8px; flex-wrap: wrap; }
       .profile-stats span { background: rgba(255,255,255,0.65); border-radius: 999px; padding: 6px 12px; font-size: 0.92rem; }
@@ -426,6 +431,10 @@
           <h2>👤 আমার অগ্রগতি (এই ডিভাইসে)</h2>
           <div class="profile-stats" id="profile-stats"></div>
         </div>
+        <div class="tournament-card">
+          <h2>🏆 সাপ্তাহিক টুর্নামেন্ট চলছে!</h2>
+          <p>সোমবার থেকে রবিবার পর্যন্ত খেলে পয়েন্ট জমান। সপ্তাহের সেরা ৩ জন পাবেন বোনাস পয়েন্ট: 🥇 ২০০, 🥈 ১০০, 🥉 ৫০। বটে /tournament লিখে নিজের অবস্থান দেখুন।</p>
+        </div>
         <div class="rules">
           <h2>খেলার নিয়ম</h2>
           <ul>
@@ -449,6 +458,10 @@
           <button class="action-btn" id="btn-leaderboard" type="button">🏆 লিডারবোর্ড</button>
           <button class="action-btn" id="btn-profile" type="button">👤 আমার প্রোফাইল</button>
         </div>
+        <a class="sponsor-slot" href="https://t.me/BanglaQuizKhelaBot" target="_blank" rel="noopener">
+          <span class="sponsor-tag">স্পনসর</span>
+          <span>📢 এখানে আপনার ব্যবসার বিজ্ঞাপন দিন — যোগাযোগ করুন বটে</span>
+        </a>
       </section>
 
       <!-- Question screen -->
