@@ -805,13 +805,13 @@
       function scheduleAutoSend() {
         cancelAutoSend();
         if (!inTelegram) { $("auto-note").textContent = ""; return; }
-        var left = 4;
-        $("auto-note").textContent = "⏳ পয়েন্ট অটো যোগ হচ্ছে… (" + bn(left) + ")";
+        var left = 3;
+        $("auto-note").textContent = "⏳ পয়েন্ট বটে পাঠানো হচ্ছে… অ্যাপ বন্ধ করবেন না (" + bn(left) + ")";
         autoSendCountdown = setInterval(function () {
           left--;
-          if (left > 0) $("auto-note").textContent = "⏳ পয়েন্ট অটো যোগ হচ্ছে… (" + bn(left) + ")";
+          if (left > 0) $("auto-note").textContent = "⏳ পয়েন্ট বটে পাঠানো হচ্ছে… অ্যাপ বন্ধ করবেন না (" + bn(left) + ")";
         }, 1000);
-        autoSendTimer = setTimeout(sendPointsNow, 4000);
+        autoSendTimer = setTimeout(sendPointsNow, 2500);
       }
 
       function showResult() {
