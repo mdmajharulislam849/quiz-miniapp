@@ -388,6 +388,13 @@
       .result-bonus { position: relative; margin-top: 8px; color: #b45309; font-weight: 600; }
       .confetti-piece { position: fixed; top: -12px; width: 9px; height: 14px; z-index: 9999; pointer-events: none; animation: confettiFall 1.6s ease-in forwards; }
       @keyframes confettiFall { to { transform: translateY(105vh) rotate(540deg); opacity: 0.7; } }
+      /* --- Spin wheel --- */
+      .wheel-wrap { position: relative; width: 280px; height: 280px; margin: 18px auto 8px; }
+      .wheel-pointer { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); z-index: 3; font-size: 1.7rem; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35)); }
+      .wheel { position: absolute; inset: 0; border-radius: 50%; border: 8px solid #fbbf24; box-shadow: 0 14px 30px rgba(91,33,182,0.35), inset 0 0 0 3px rgba(255,255,255,0.5); transition: transform 4.4s cubic-bezier(0.12, 0.8, 0.08, 1); background: conic-gradient(#ef4444 0deg 51.43deg, #f59e0b 51.43deg 102.86deg, #22c55e 102.86deg 154.29deg, #06b6d4 154.29deg 205.71deg, #7c3aed 205.71deg 257.14deg, #ec4899 257.14deg 308.57deg, #fbbf24 308.57deg 360deg); }
+      .wheel-label { position: absolute; left: 50%; top: 50%; font-weight: 800; color: #fff; font-size: 1.05rem; text-shadow: 0 1px 3px rgba(0,0,0,0.5); transform-origin: 0 0; }
+      .wheel-hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 64px; height: 64px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.7rem; box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 2; }
+      .wheel-result { text-align: center; font-size: 1.25rem; font-weight: 700; min-height: 1.6em; margin: 10px 0 4px; }
     </style>
   </head>
   <body>
@@ -467,6 +474,24 @@
             </div>
             <button class="big-btn" id="btn-next" type="button">পরের প্রশ্ন</button>
           </div>
+        </div>
+      </section>
+
+      <!-- Spin wheel screen -->
+      <section class="screen" id="screen-wheel">
+        <div class="result-card">
+          <h2>🎡 ডেইলি স্পিন</h2>
+          <p class="result-score">প্রতিদিন একবার চাকা ঘুরিয়ে বোনাস পয়েন্ট জিতুন!</p>
+          <div class="wheel-wrap">
+            <div class="wheel-pointer">🔻</div>
+            <div class="wheel" id="wheel"></div>
+            <div class="wheel-hub">🎡</div>
+          </div>
+          <p class="wheel-result" id="wheel-result"></p>
+          <button class="big-btn" id="btn-do-spin" type="button">🎡 চাকা ঘোরান</button>
+          <button class="big-btn" id="btn-send-spin" type="button" style="display:none">পয়েন্ট বটে পাঠান</button>
+          <button class="ghost-btn" id="btn-wheel-back" type="button">ফিরে যান</button>
+          <p class="tg-note" id="wheel-note">পয়েন্ট শুধু টেলিগ্রামের ভেতর থেকে পাঠানো যাবে। বটের ভেতর থেকে খেলাটি খুলে আবার চেষ্টা করুন।</p>
         </div>
       </section>
 
@@ -645,7 +670,7 @@
       }
 
       function showScreen(name) {
-        ["home", "question", "result"].forEach(function (s) {
+        ["home", "question", "result", "wheel"].forEach(function (s) {
           $("screen-" + s).classList.toggle("active", s === name);
         });
         $("ad-top").style.display = name === "result" ? "none" : "";
@@ -772,6 +797,79 @@
         openRoundEndAd();
       }
 
+      // ---- Spin wheel ----
+      var WHEEL_PRIZES = [0, 5, 10, 15, 20, 30, 50];
+      var WHEEL_WEIGHTS = [20, 25, 25, 15, 8, 5, 2];
+      var wheelRotation = 0;
+      var wheelPrize = null;
+      var wheelSpinning = false;
+      function buildWheel() {
+        var wheel = $("wheel");
+        wheel.innerHTML = "";
+        var seg = 360 / WHEEL_PRIZES.length;
+        WHEEL_PRIZES.forEach(function (prize, i) {
+          var label = document.createElement("span");
+          label.className = "wheel-label";
+          label.textContent = bn(prize);
+          var angle = i * seg + seg / 2;
+          label.style.transform = "rotate(" + angle + "deg) translate(96px) rotate(90deg) translate(-50%,-50%)";
+          wheel.appendChild(label);
+        });
+      }
+      function pickWheelPrize() {
+        var total = WHEEL_WEIGHTS.reduce(function (a, b) { return a + b; }, 0);
+        var r = Math.random() * total;
+        for (var i = 0; i < WHEEL_PRIZES.length; i++) {
+          r -= WHEEL_WEIGHTS[i];
+          if (r < 0) return i;
+        }
+        return WHEEL_PRIZES.length - 1;
+      }
+      function spinWheel() {
+        if (wheelSpinning) return;
+        wheelSpinning = true;
+        $("btn-do-spin").disabled = true;
+        $("wheel-result").textContent = "🎡 চাকা ঘুরছে…";
+        var idx = pickWheelPrize();
+        wheelPrize = WHEEL_PRIZES[idx];
+        var seg = 360 / WHEEL_PRIZES.length;
+        var center = idx * seg + seg / 2;
+        // Land the chosen segment's center under the top pointer, after
+        // several full turns. Small random offset keeps it natural.
+        var offset = (Math.random() * 24) - 12;
+        var target = 360 * 6 + (360 - center) + offset;
+        wheelRotation += target - (wheelRotation % 360);
+        $("wheel").style.transform = "rotate(" + wheelRotation + "deg)";
+        var ticks = 0;
+        var tickTimer = setInterval(function () {
+          beep(500 + (ticks % 3) * 120, 0.05);
+          ticks++;
+          if (ticks > 22) clearInterval(tickTimer);
+        }, 180);
+        setTimeout(function () {
+          wheelSpinning = false;
+          if (wheelPrize > 0) {
+            $("wheel-result").textContent = "🎉 চাকা থেমেছে " + bn(wheelPrize) + " পয়েন্টে!";
+            playFanfare();
+            confettiBurst();
+          } else {
+            $("wheel-result").textContent = "😔 চাকা থেমেছে ০-তে। আগামীকাল আবার চেষ্টা করুন!";
+            playWrong();
+          }
+          $("btn-do-spin").style.display = "none";
+          $("btn-send-spin").style.display = "";
+          $("wheel-note").classList.toggle("show", !inTelegram);
+        }, 4600);
+      }
+      $("btn-do-spin").addEventListener("click", spinWheel);
+      $("btn-send-spin").addEventListener("click", function () {
+        if (!inTelegram) { $("wheel-note").classList.add("show"); return; }
+        tg.sendData(JSON.stringify({ type: "spin", prize: wheelPrize }));
+        tg.close();
+      });
+      $("btn-wheel-back").addEventListener("click", function () { showScreen("home"); });
+      buildWheel();
+
       function botAction(type) {
         if (!inTelegram) {
           alert("এই সুবিধা টেলিগ্রামের ভেতর থেকে বট খুললেই পাওয়া যাবে।");
@@ -780,7 +878,7 @@
         tg.sendData(JSON.stringify({ type: type }));
         tg.close();
       }
-      $("btn-spin").addEventListener("click", function () { botAction("spin"); });
+      $("btn-spin").addEventListener("click", function () { showScreen("wheel"); });
       $("btn-leaderboard").addEventListener("click", function () { botAction("show_leaderboard"); });
       $("btn-profile").addEventListener("click", function () { botAction("show_profile"); });
       $("bank-size").textContent = bn(QUESTIONS.length);
