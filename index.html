@@ -432,8 +432,8 @@
             <li>প্রতি রাউন্ডে ৫টি প্রশ্ন থাকবে, প্রতিটিতে ২০ সেকেন্ড সময়।</li>
             <li>প্রতিটি সঠিক উত্তরে ১০ পয়েন্ট; ৫ সেকেন্ডের মধ্যে সঠিক উত্তর দিলে বাড়তি পয়েন্ট!</li>
             <li>প্রতি রাউন্ডে একবার ✂️ ৫০:৫০ লাইফলাইন ব্যবহার করা যাবে।</li>
-            <li>প্রতিদিন খেললে স্ট্রিক বোনাস, আর প্রতিদিন একবার 🎡 স্পিনে বোনাস পয়েন্ট।</li>
-            <li>রাউন্ড শেষে পয়েন্ট বটে পাঠিয়ে জমা করুন।</li>
+            <li>প্রতিদিন খেললে স্ট্রিক বোনাস, আর প্রতি ৬ ঘণ্টায় একবার 🎡 স্পিনে বোনাস পয়েন্ট।</li>
+            <li>রাউন্ড শেষে পয়েন্ট অটোমেটিক বটে যোগ হয়ে যাবে।</li>
           </ul>
         </div>
         <div class="cats" aria-label="প্রশ্নের বিভাগ">
@@ -481,7 +481,7 @@
       <section class="screen" id="screen-wheel">
         <div class="result-card">
           <h2>🎡 ডেইলি স্পিন</h2>
-          <p class="result-score">প্রতিদিন একবার চাকা ঘুরিয়ে বোনাস পয়েন্ট জিতুন!</p>
+          <p class="result-score">প্রতি ৬ ঘণ্টায় একবার চাকা ঘুরিয়ে বোনাস পয়েন্ট জিতুন!</p>
           <div class="wheel-wrap">
             <div class="wheel-pointer">🔻</div>
             <div class="wheel" id="wheel"></div>
@@ -504,6 +504,7 @@
           <p class="result-score" id="result-score"></p>
           <div><span class="result-points" id="result-points"></span></div>
           <p class="result-bonus" id="result-bonus"></p>
+          <p class="result-bonus" id="auto-note"></p>
           <button class="big-btn" id="btn-send" type="button">পয়েন্ট বটে পাঠান</button>
           <button class="ghost-btn" id="btn-again" type="button">আবার খেলুন</button>
           <p class="tg-note" id="tg-note">পয়েন্ট শুধু টেলিগ্রামের ভেতর থেকে পাঠানো যাবে। বটের ভেতর থেকে খেলাটি খুলে আবার চেষ্টা করুন।</p>
@@ -769,6 +770,50 @@
         loadFeedbackAd();
       }
 
+      // ---- Auto point sending ----
+      // Points are sent to the bot automatically a few seconds after the
+      // result screen appears. Tapping "আবার খেলুন" first queues the round;
+      // queued rounds are sent together (batch) at the next auto-send.
+      var pendingRounds = [];
+      var autoSendTimer = null;
+      var autoSendCountdown = null;
+      var pointsSent = false;
+      function currentRoundPayload() {
+        return {
+          question_ids: round.map(function (q) { return q.id; }),
+          answers: answers.slice(),
+          times: times.slice()
+        };
+      }
+      function cancelAutoSend() {
+        if (autoSendTimer) { clearTimeout(autoSendTimer); autoSendTimer = null; }
+        if (autoSendCountdown) { clearInterval(autoSendCountdown); autoSendCountdown = null; }
+      }
+      function sendPointsNow() {
+        if (pointsSent) return;
+        if (!inTelegram) { $("tg-note").classList.add("show"); return; }
+        pointsSent = true;
+        cancelAutoSend();
+        var rounds = pendingRounds.concat([currentRoundPayload()]);
+        pendingRounds = [];
+        var payload = rounds.length === 1
+          ? { type: "quiz_result", question_ids: rounds[0].question_ids, answers: rounds[0].answers, times: rounds[0].times }
+          : { type: "quiz_batch", rounds: rounds };
+        tg.sendData(JSON.stringify(payload));
+        tg.close();
+      }
+      function scheduleAutoSend() {
+        cancelAutoSend();
+        if (!inTelegram) { $("auto-note").textContent = ""; return; }
+        var left = 4;
+        $("auto-note").textContent = "⏳ পয়েন্ট অটো যোগ হচ্ছে… (" + bn(left) + ")";
+        autoSendCountdown = setInterval(function () {
+          left--;
+          if (left > 0) $("auto-note").textContent = "⏳ পয়েন্ট অটো যোগ হচ্ছে… (" + bn(left) + ")";
+        }, 1000);
+        autoSendTimer = setTimeout(sendPointsNow, 4000);
+      }
+
       function showResult() {
         var correctCount = 0;
         var speedBonus = 0;
@@ -795,6 +840,7 @@
         $("tg-note").classList.toggle("show", !inTelegram);
         showScreen("result");
         openRoundEndAd();
+        scheduleAutoSend();
       }
 
       // ---- Spin wheel ----
@@ -859,6 +905,13 @@
           $("btn-do-spin").style.display = "none";
           $("btn-send-spin").style.display = "";
           $("wheel-note").classList.toggle("show", !inTelegram);
+          if (inTelegram) {
+            // Auto-add the spin points shortly after the wheel lands.
+            setTimeout(function () {
+              tg.sendData(JSON.stringify({ type: "spin", prize: wheelPrize }));
+              tg.close();
+            }, 2200);
+          }
         }, 4600);
       }
       $("btn-do-spin").addEventListener("click", spinWheel);
@@ -885,7 +938,14 @@
       renderProfile();
 
       $("btn-start").addEventListener("click", startRound);
-      $("btn-again").addEventListener("click", startRound);
+      $("btn-again").addEventListener("click", function () {
+        // Keep playing: queue this round's points; they auto-send with the
+        // next round's result (or when "পয়েন্ট বটে পাঠান" is tapped).
+        cancelAutoSend();
+        pendingRounds.push(currentRoundPayload());
+        if (pendingRounds.length >= 5) { sendPointsNow(); return; }
+        startRound();
+      });
       $("btn-next").addEventListener("click", function () {
         if (current < ROUND_SIZE - 1) {
           current++;
@@ -895,20 +955,7 @@
           showResult();
         }
       });
-      $("btn-send").addEventListener("click", function () {
-        if (!inTelegram) {
-          $("tg-note").classList.add("show");
-          return;
-        }
-        var payload = {
-          type: "quiz_result",
-          question_ids: round.map(function (q) { return q.id; }),
-          answers: answers.slice(),
-          times: times.slice()
-        };
-        tg.sendData(JSON.stringify(payload));
-        tg.close();
-      });
+      $("btn-send").addEventListener("click", sendPointsNow);
     </script>
     <!-- Social Bar -->
     <script data-cfasync="false" src="https://bancadeltempoidea.org/14/43b7d617b9be8be0cf71ac9216e494ec"></script>
