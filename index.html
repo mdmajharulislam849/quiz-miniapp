@@ -961,7 +961,16 @@
       $("bank-size").textContent = bn(QUESTIONS.length);
       renderProfile();
 
-      $("btn-start").addEventListener("click", startRound);
+      var preGameAdShown = false;
+      $("btn-start").addEventListener("click", function () {
+        if (!preGameAdShown) {
+          preGameAdShown = true;
+          openSponsorOffer();
+          $("btn-start").textContent = "▶ এবার খেলা শুরু করুন";
+          return;
+        }
+        startRound();
+      });
       $("btn-again").addEventListener("click", function () {
         // Keep playing: queue this round's points; they auto-send with the
         // next round's result (or when "পয়েন্ট বটে পাঠান" is tapped).
