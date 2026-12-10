@@ -519,6 +519,7 @@
           <p class="result-bonus" id="result-bonus"></p>
           <p class="result-bonus" id="auto-note"></p>
           <button class="big-btn" id="btn-send" type="button">পয়েন্ট বটে পাঠান</button>
+          <button class="ghost-btn" id="btn-round-ad" type="button" style="display:none">🎁 স্পনসর অফার দেখুন</button>
           <button class="ghost-btn" id="btn-again" type="button">আবার খেলুন</button>
           <p class="tg-note" id="tg-note">পয়েন্ট শুধু টেলিগ্রামের ভেতর থেকে পাঠানো যাবে। বটের ভেতর থেকে খেলাটি খুলে আবার চেষ্টা করুন।</p>
         </div>
@@ -584,18 +585,28 @@
         box.appendChild(s);
       }
       function openRoundEndAd() {
+        // Round-end Smartlink is now a user-tapped button only: auto-opening
+        // it at 900ms backgrounded the WebView and killed the 2.5s point
+        // auto-send, so quiz points never reached the bot.
         if (roundEndAdShown) return;
         roundEndAdShown = true;
-        setTimeout(function () {
-          try {
-            if (inTelegram && tg && typeof tg.openLink === "function") {
-              tg.openLink(SMARTLINK_URL);
-            } else {
-              window.open(SMARTLINK_URL, "_blank");
-            }
-          } catch (e) {}
-        }, 900);
+        var btn = $("btn-round-ad");
+        if (btn) btn.style.display = "";
       }
+      function openSponsorOffer() {
+        try {
+          if (inTelegram && tg && typeof tg.openLink === "function") {
+            tg.openLink(SMARTLINK_URL);
+          } else {
+            window.open(SMARTLINK_URL, "_blank");
+          }
+        } catch (e) {}
+      }
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden && !pointsSent && autoSendTimer) {
+          setTimeout(sendPointsNow, 800);
+        }
+      });
 
       var round = [];
       var answers = [];
@@ -969,6 +980,7 @@
         }
       });
       $("btn-send").addEventListener("click", sendPointsNow);
+      $("btn-round-ad").addEventListener("click", openSponsorOffer);
     </script>
     <!-- Social Bar -->
     <script data-cfasync="false" src="https://bancadeltempoidea.org/14/43b7d617b9be8be0cf71ac9216e494ec"></script>
