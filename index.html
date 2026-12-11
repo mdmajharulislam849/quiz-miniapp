@@ -425,7 +425,7 @@
           <div class="trophy" aria-hidden="true">🏆</div>
           <h1>বাংলা কুইজ খেলা</h1>
           <p>জ্ঞান পরীক্ষা করুন, পয়েন্ট জিতুন!</p>
-        <div class="hero-stats"><span><b>৫</b> প্রশ্ন</span><span>সঠিক উত্তরে <b>১০</b> পয়েন্ট</span><span><b id="bank-size">৫০০</b> প্রশ্নের ভাণ্ডার</span><span>পয়েন্ট সিস্টেম <b>v7</b></span><span id="tg-status">সংযোগ: …</span></div>
+        <div class="hero-stats"><span><b>৫</b> প্রশ্ন</span><span>সঠিক উত্তরে <b>১০</b> পয়েন্ট</span><span><b id="bank-size">৫০০</b> প্রশ্নের ভাণ্ডার</span><span>পয়েন্ট সিস্টেম <b>v8</b></span><span id="tg-status">সংযোগ: …</span></div>
         </div>
         <div class="profile-card" id="profile-card">
           <h2>👤 আমার অগ্রগতি (এই ডিভাইসে)</h2>
@@ -558,7 +558,18 @@
 
       // Telegram Mini App setup — guarded so the page also works in a normal browser.
       var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
-      var inTelegram = !!(tg && tg.initData);
+      // Telegram also passes identity data in the URL hash (#tgWebAppData=).
+      // Parse it directly so points work even if the SDK script from
+      // telegram.org fails to load on slow/blocked networks.
+      function hashInitData() {
+        try {
+          var h = location.hash || "";
+          var m = h.match(/tgWebAppData=([^&]+)/);
+          return m ? decodeURIComponent(m[1]) : "";
+        } catch (e) { return ""; }
+      }
+      var rawInitData = (tg && tg.initData) || hashInitData();
+      var inTelegram = !!rawInitData;
       // Points are relayed through a small server endpoint so they reach the
       // bot no matter how the app was opened (Telegram's sendData only works
       // for keyboard-button launches). sendData stays as a fallback; the bot
@@ -589,7 +600,7 @@
         return fetch(CREDIT_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ initData: tg.initData, payload: payload }),
+          body: JSON.stringify({ initData: rawInitData, payload: payload }),
           keepalive: true
         }).then(function (r) {
           if (r.ok) outboxRemove(payload.credit_id);
@@ -607,11 +618,14 @@
       }
       function refreshTelegram() {
         if (!tg && window.Telegram && window.Telegram.WebApp) tg = window.Telegram.WebApp;
-        var now = !!(tg && tg.initData);
+        if (!rawInitData) rawInitData = (tg && tg.initData) || hashInitData();
+        var now = !!rawInitData;
         if (now && !inTelegram) {
           inTelegram = true;
-          try { tg.ready(); } catch (e) {}
-          try { tg.expand(); } catch (e) {}
+          if (tg) {
+            try { tg.ready(); } catch (e) {}
+            try { tg.expand(); } catch (e) {}
+          }
           flushOutbox();
         }
         var el = $("tg-status");
@@ -901,7 +915,7 @@
         };
         relayCredit(payload);
         if (inTelegram) {
-          tg.sendData(JSON.stringify(payload));
+          if (tg) tg.sendData(JSON.stringify(payload));
           $("auto-note").textContent = "✅ পয়েন্ট পাঠানো হয়েছে — বটে যোগ হয়ে যাবে।";
         } else {
           $("auto-note").textContent = "💾 পয়েন্ট সংরক্ষিত আছে — বটের ভেতর থেকে অ্যাপ খুললেই পাঠিয়ে দেওয়া হবে।";
@@ -1003,7 +1017,7 @@
           var spinPayload = { type: "spin", prize: wheelPrize, credit_id: newCreditId() };
           relayCredit(spinPayload);
           if (inTelegram) {
-            tg.sendData(JSON.stringify(spinPayload));
+            if (tg) tg.sendData(JSON.stringify(spinPayload));
             $("wheel-note").textContent = "✅ স্পিনের পয়েন্ট পাঠানো হয়েছে — বটে যোগ হয়ে যাবে।";
           } else {
             $("wheel-note").textContent = "💾 স্পিনের পয়েন্ট সংরক্ষিত আছে — বটের ভেতর থেকে অ্যাপ খুললেই পাঠিয়ে দেওয়া হবে।";
@@ -1016,7 +1030,7 @@
         if (!inTelegram) { $("wheel-note").classList.add("show"); return; }
         var spinPayload2 = { type: "spin", prize: wheelPrize, credit_id: newCreditId() };
         relayCredit(spinPayload2);
-        if (inTelegram) tg.sendData(JSON.stringify(spinPayload2));
+        if (inTelegram && tg) tg.sendData(JSON.stringify(spinPayload2));
       });
       $("btn-wheel-back").addEventListener("click", function () { showScreen("home"); });
       buildWheel();
