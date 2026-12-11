@@ -425,7 +425,15 @@
           <div class="trophy" aria-hidden="true">🏆</div>
           <h1>বাংলা কুইজ খেলা</h1>
           <p>জ্ঞান পরীক্ষা করুন, পয়েন্ট জিতুন!</p>
-        <div class="hero-stats"><span><b>৫</b> প্রশ্ন</span><span>সঠিক উত্তরে <b>১০</b> পয়েন্ট</span><span><b id="bank-size">৫০০</b> প্রশ্নের ভাণ্ডার</span><span>পয়েন্ট সিস্টেম <b>v8</b></span><span id="tg-status">সংযোগ: …</span></div>
+        <div class="hero-stats"><span><b>৫</b> প্রশ্ন</span><span>সঠিক উত্তরে <b>১০</b> পয়েন্ট</span><span><b id="bank-size">৫০০</b> প্রশ্নের ভাণ্ডার</span><span>পয়েন্ট সিস্টেম <b>v9</b></span><span id="tg-status">সংযোগ: …</span></div>
+        <div id="pair-box" style="display:none;margin-top:12px;background:rgba(255,255,255,.92);border-radius:14px;padding:12px;color:#333">
+          <p style="margin:0 0 8px;font-size:15px">🔑 পয়েন্ট পেতে একবার কোড বসান: বটের চ্যাটে <b>/pair</b> লিখে পাঠান, বট যে ৬ সংখ্যার কোড দেবে সেটা এখানে বসান।</p>
+          <div style="display:flex;gap:8px">
+            <input id="pair-code" inputmode="numeric" maxlength="6" placeholder="৬ সংখ্যার কোড" style="flex:1;padding:10px;border:1px solid #bbb;border-radius:10px;font-size:17px;text-align:center">
+            <button id="pair-btn" type="button" style="padding:10px 16px;border:0;border-radius:10px;background:#7b2ff7;color:#fff;font-size:16px">বসান</button>
+          </div>
+          <p id="pair-msg" style="margin:8px 0 0;font-size:14px"></p>
+        </div>
         </div>
         <div class="profile-card" id="profile-card">
           <h2>👤 আমার অগ্রগতি (এই ডিভাইসে)</h2>
@@ -596,11 +604,16 @@
       function outboxRemove(creditId) {
         outboxSave(outboxLoad().filter(function (p) { return p.credit_id !== creditId; }));
       }
+      var PAIR_TOKEN_KEY = "quiz_pair_token";
+      function pairToken() {
+        try { return localStorage.getItem(PAIR_TOKEN_KEY) || ""; } catch (e) { return ""; }
+      }
+      function connected() { return inTelegram || !!pairToken(); }
       function relayOne(payload) {
         return fetch(CREDIT_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ initData: rawInitData, payload: payload }),
+          body: JSON.stringify({ initData: rawInitData, token: pairToken(), payload: payload }),
           keepalive: true
         }).then(function (r) {
           if (r.ok) outboxRemove(payload.credit_id);
@@ -608,13 +621,32 @@
         }).catch(function () { return false; });
       }
       function flushOutbox() {
-        if (!inTelegram) return;
+        if (!connected()) return;
         outboxLoad().forEach(function (p) { relayOne(p); });
       }
       function relayCredit(payload) {
         outboxAdd(payload);
-        if (!inTelegram) return;
+        if (!connected()) return;
         relayOne(payload);
+      }
+      function doPair() {
+        var code = ($("pair-code").value || "").trim();
+        if (!/^\d{6}$/.test(code)) { $("pair-msg").textContent = "৬ সংখ্যার কোডটা ঠিকমতো বসান।"; return; }
+        $("pair-msg").textContent = "⏳ যাচাই হচ্ছে…";
+        fetch("https://quiz-credit.movieaddabd.workers.dev/pair", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: code })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          if (d && d.ok && d.token) {
+            try { localStorage.setItem(PAIR_TOKEN_KEY, d.token); } catch (e) {}
+            $("pair-msg").textContent = "✅ হয়ে গেছে! এখন থেকে পয়েন্ট অটোমেটিক যাবে।";
+            refreshTelegram();
+            flushOutbox();
+          } else {
+            $("pair-msg").textContent = "❌ কোড মেলেনি। বটে আবার /pair লিখে নতুন কোড নিন।";
+          }
+        }).catch(function () { $("pair-msg").textContent = "❌ নেটের সমস্যা। আবার চেষ্টা করুন।"; });
       }
       function refreshTelegram() {
         if (!tg && window.Telegram && window.Telegram.WebApp) tg = window.Telegram.WebApp;
@@ -629,7 +661,9 @@
           flushOutbox();
         }
         var el = $("tg-status");
-        if (el) el.textContent = inTelegram ? "সংযোগ: টেলিগ্রাম ✓" : "সংযোগ: টেলিগ্রাম পাওয়া যায়নি";
+        if (el) el.textContent = connected() ? "সংযোগ: টেলিগ্রাম ✓" : "সংযোগ: কোড বসাতে হবে";
+        var pb = $("pair-box");
+        if (pb) pb.style.display = connected() ? "none" : "block";
       }
       if (tg) {
         try { tg.ready(); } catch (e) {}
@@ -914,11 +948,11 @@
           credit_id: newCreditId()
         };
         relayCredit(payload);
-        if (inTelegram) {
+        if (connected()) {
           if (tg) tg.sendData(JSON.stringify(payload));
           $("auto-note").textContent = "✅ পয়েন্ট পাঠানো হয়েছে — বটে যোগ হয়ে যাবে।";
         } else {
-          $("auto-note").textContent = "💾 পয়েন্ট সংরক্ষিত আছে — বটের ভেতর থেকে অ্যাপ খুললেই পাঠিয়ে দেওয়া হবে।";
+          $("auto-note").textContent = "💾 পয়েন্ট সংরক্ষিত আছে — উপরে কোড বসালেই পাঠিয়ে দেওয়া হবে।";
         }
       }
       function scheduleAutoSend() { sendPointsNow(); }
@@ -1059,6 +1093,7 @@
         }
         startRound();
       });
+      $("pair-btn").addEventListener("click", doPair);
       $("btn-again").addEventListener("click", function () {
         sendPointsNow();
         startRound();
