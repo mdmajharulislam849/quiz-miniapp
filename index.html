@@ -559,6 +559,25 @@
       // Telegram Mini App setup — guarded so the page also works in a normal browser.
       var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
       var inTelegram = !!(tg && tg.initData);
+      // Points are relayed through a small server endpoint so they reach the
+      // bot no matter how the app was opened (Telegram's sendData only works
+      // for keyboard-button launches). sendData stays as a fallback; the bot
+      // dedupes by credit_id.
+      var CREDIT_URL = "https://quiz-credit.movieaddabd.workers.dev/credit";
+      function newCreditId() {
+        return "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+      }
+      function relayCredit(payload) {
+        if (!inTelegram) return;
+        try {
+          fetch(CREDIT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ initData: tg.initData, payload: payload }),
+            keepalive: true
+          }).catch(function () {});
+        } catch (e) {}
+      }
       if (tg) {
         try { tg.ready(); } catch (e) {}
         try { tg.expand(); } catch (e) {}
@@ -823,8 +842,10 @@
         var payload = rounds.length === 1
           ? { type: "quiz_result", question_ids: rounds[0].question_ids, answers: rounds[0].answers, times: rounds[0].times }
           : { type: "quiz_batch", rounds: rounds };
+        payload.credit_id = newCreditId();
+        relayCredit(payload);
         tg.sendData(JSON.stringify(payload));
-        tg.close();
+        setTimeout(function () { tg.close(); }, 400);
       }
       function scheduleAutoSend() {
         cancelAutoSend();
@@ -932,8 +953,10 @@
           if (inTelegram) {
             // Auto-add the spin points shortly after the wheel lands.
             setTimeout(function () {
-              tg.sendData(JSON.stringify({ type: "spin", prize: wheelPrize }));
-              tg.close();
+              var spinPayload = { type: "spin", prize: wheelPrize, credit_id: newCreditId() };
+              relayCredit(spinPayload);
+              tg.sendData(JSON.stringify(spinPayload));
+              setTimeout(function () { tg.close(); }, 400);
             }, 2200);
           }
         }, 4600);
@@ -941,8 +964,10 @@
       $("btn-do-spin").addEventListener("click", spinWheel);
       $("btn-send-spin").addEventListener("click", function () {
         if (!inTelegram) { $("wheel-note").classList.add("show"); return; }
-        tg.sendData(JSON.stringify({ type: "spin", prize: wheelPrize }));
-        tg.close();
+        var spinPayload2 = { type: "spin", prize: wheelPrize, credit_id: newCreditId() };
+        relayCredit(spinPayload2);
+        tg.sendData(JSON.stringify(spinPayload2));
+        setTimeout(function () { tg.close(); }, 400);
       });
       $("btn-wheel-back").addEventListener("click", function () { showScreen("home"); });
       buildWheel();
