@@ -425,7 +425,7 @@
           <div class="trophy" aria-hidden="true">🏆</div>
           <h1>বাংলা কুইজ খেলা</h1>
           <p>জ্ঞান পরীক্ষা করুন, পয়েন্ট জিতুন!</p>
-        <div class="hero-stats"><span><b>৫</b> প্রশ্ন</span><span>সঠিক উত্তরে <b>১০</b> পয়েন্ট</span><span><b id="bank-size">৫০০</b> প্রশ্নের ভাণ্ডার</span><span>পয়েন্ট সিস্টেম <b>v6</b></span></div>
+        <div class="hero-stats"><span><b>৫</b> প্রশ্ন</span><span>সঠিক উত্তরে <b>১০</b> পয়েন্ট</span><span><b id="bank-size">৫০০</b> প্রশ্নের ভাণ্ডার</span><span>পয়েন্ট সিস্টেম <b>v7</b></span><span id="tg-status">সংযোগ: …</span></div>
         </div>
         <div class="profile-card" id="profile-card">
           <h2>👤 আমার অগ্রগতি (এই ডিভাইসে)</h2>
@@ -562,26 +562,79 @@
       // Points are relayed through a small server endpoint so they reach the
       // bot no matter how the app was opened (Telegram's sendData only works
       // for keyboard-button launches). sendData stays as a fallback; the bot
-      // dedupes by credit_id.
+      // dedupes by credit_id. Every payload is kept in a local outbox until
+      // the relay confirms it, so points survive a session where Telegram's
+      // identity data is missing: the next open flushes the outbox.
       var CREDIT_URL = "https://quiz-credit.movieaddabd.workers.dev/credit";
+      var OUTBOX_KEY = "quiz_credit_outbox";
       function newCreditId() {
         return "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
       }
-      function relayCredit(payload) {
+      function outboxLoad() {
+        try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]"); } catch (e) { return []; }
+      }
+      function outboxSave(list) {
+        try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(list)); } catch (e) {}
+      }
+      function outboxAdd(payload) {
+        var list = outboxLoad();
+        list.push(payload);
+        if (list.length > 20) list = list.slice(list.length - 20);
+        outboxSave(list);
+      }
+      function outboxRemove(creditId) {
+        outboxSave(outboxLoad().filter(function (p) { return p.credit_id !== creditId; }));
+      }
+      function relayOne(payload) {
+        return fetch(CREDIT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ initData: tg.initData, payload: payload }),
+          keepalive: true
+        }).then(function (r) {
+          if (r.ok) outboxRemove(payload.credit_id);
+          return r.ok;
+        }).catch(function () { return false; });
+      }
+      function flushOutbox() {
         if (!inTelegram) return;
-        try {
-          fetch(CREDIT_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ initData: tg.initData, payload: payload }),
-            keepalive: true
-          }).catch(function () {});
-        } catch (e) {}
+        outboxLoad().forEach(function (p) { relayOne(p); });
+      }
+      function relayCredit(payload) {
+        outboxAdd(payload);
+        if (!inTelegram) return;
+        relayOne(payload);
+      }
+      function refreshTelegram() {
+        if (!tg && window.Telegram && window.Telegram.WebApp) tg = window.Telegram.WebApp;
+        var now = !!(tg && tg.initData);
+        if (now && !inTelegram) {
+          inTelegram = true;
+          try { tg.ready(); } catch (e) {}
+          try { tg.expand(); } catch (e) {}
+          flushOutbox();
+        }
+        var el = $("tg-status");
+        if (el) el.textContent = inTelegram ? "সংযোগ: টেলিগ্রাম ✓" : "সংযোগ: টেলিগ্রাম পাওয়া যায়নি";
       }
       if (tg) {
         try { tg.ready(); } catch (e) {}
         try { tg.expand(); } catch (e) {}
       }
+      // Telegram's bridge data can arrive late or the SDK script can fail on
+      // slow networks: retry detection for a while, reloading the SDK once.
+      var tgRetry = 0;
+      var tgTimer = setInterval(function () {
+        tgRetry++;
+        refreshTelegram();
+        if (inTelegram || tgRetry >= 20) { clearInterval(tgTimer); return; }
+        if (tgRetry === 6 && !window.Telegram) {
+          var s = document.createElement("script");
+          s.src = "https://telegram.org/js/telegram-web-app.js?" + Date.now();
+          document.head.appendChild(s);
+        }
+      }, 500);
+      flushOutbox();
 
       // ---- Ads: load the feedback banner when it becomes visible.
       // After each round ends, the Smartlink ad opens automatically
@@ -837,7 +890,6 @@
       // no app auto-close. Each round carries its own credit_id.
       function sendPointsNow() {
         if (pointsSent) return;
-        if (!inTelegram) { $("tg-note").classList.add("show"); return; }
         pointsSent = true;
         var rp = currentRoundPayload();
         var payload = {
@@ -848,8 +900,12 @@
           credit_id: newCreditId()
         };
         relayCredit(payload);
-        tg.sendData(JSON.stringify(payload));
-        $("auto-note").textContent = "✅ পয়েন্ট পাঠানো হয়েছে — বটে যোগ হয়ে যাবে।";
+        if (inTelegram) {
+          tg.sendData(JSON.stringify(payload));
+          $("auto-note").textContent = "✅ পয়েন্ট পাঠানো হয়েছে — বটে যোগ হয়ে যাবে।";
+        } else {
+          $("auto-note").textContent = "💾 পয়েন্ট সংরক্ষিত আছে — বটের ভেতর থেকে অ্যাপ খুললেই পাঠিয়ে দেওয়া হবে।";
+        }
       }
       function scheduleAutoSend() { sendPointsNow(); }
 
@@ -944,13 +1000,15 @@
           $("btn-do-spin").style.display = "none";
           $("btn-send-spin").style.display = "";
           $("wheel-note").classList.toggle("show", !inTelegram);
+          var spinPayload = { type: "spin", prize: wheelPrize, credit_id: newCreditId() };
+          relayCredit(spinPayload);
           if (inTelegram) {
-            var spinPayload = { type: "spin", prize: wheelPrize, credit_id: newCreditId() };
-            relayCredit(spinPayload);
             tg.sendData(JSON.stringify(spinPayload));
             $("wheel-note").textContent = "✅ স্পিনের পয়েন্ট পাঠানো হয়েছে — বটে যোগ হয়ে যাবে।";
-            $("wheel-note").classList.add("show");
+          } else {
+            $("wheel-note").textContent = "💾 স্পিনের পয়েন্ট সংরক্ষিত আছে — বটের ভেতর থেকে অ্যাপ খুললেই পাঠিয়ে দেওয়া হবে।";
           }
+          $("wheel-note").classList.add("show");
         }, 4600);
       }
       $("btn-do-spin").addEventListener("click", spinWheel);
@@ -958,7 +1016,7 @@
         if (!inTelegram) { $("wheel-note").classList.add("show"); return; }
         var spinPayload2 = { type: "spin", prize: wheelPrize, credit_id: newCreditId() };
         relayCredit(spinPayload2);
-        tg.sendData(JSON.stringify(spinPayload2));
+        if (inTelegram) tg.sendData(JSON.stringify(spinPayload2));
       });
       $("btn-wheel-back").addEventListener("click", function () { showScreen("home"); });
       buildWheel();
