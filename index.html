@@ -425,7 +425,7 @@
           <div class="trophy" aria-hidden="true">🏆</div>
           <h1>বাংলা কুইজ খেলা</h1>
           <p>জ্ঞান পরীক্ষা করুন, পয়েন্ট জিতুন!</p>
-        <div class="hero-stats"><span><b>৫</b> প্রশ্ন</span><span>সঠিক উত্তরে <b>১০</b> পয়েন্ট</span><span><b id="bank-size">৫০০</b> প্রশ্নের ভাণ্ডার</span><span>পয়েন্ট সিস্টেম <b>v5</b></span></div>
+        <div class="hero-stats"><span><b>৫</b> প্রশ্ন</span><span>সঠিক উত্তরে <b>১০</b> পয়েন্ট</span><span><b id="bank-size">৫০০</b> প্রশ্নের ভাণ্ডার</span><span>পয়েন্ট সিস্টেম <b>v6</b></span></div>
         </div>
         <div class="profile-card" id="profile-card">
           <h2>👤 আমার অগ্রগতি (এই ডিভাইসে)</h2>
@@ -722,6 +722,7 @@
       }
 
       function startRound() {
+        pointsSent = false;
         roundEndAdShown = false;
         round = shuffle(QUESTIONS).slice(0, ROUND_SIZE);
         answers = [];
@@ -832,32 +833,25 @@
         if (autoSendTimer) { clearTimeout(autoSendTimer); autoSendTimer = null; }
         if (autoSendCountdown) { clearInterval(autoSendCountdown); autoSendCountdown = null; }
       }
+      // Points are sent the instant the result screen appears — no waiting,
+      // no app auto-close. Each round carries its own credit_id.
       function sendPointsNow() {
         if (pointsSent) return;
         if (!inTelegram) { $("tg-note").classList.add("show"); return; }
         pointsSent = true;
-        cancelAutoSend();
-        var rounds = pendingRounds.concat([currentRoundPayload()]);
-        pendingRounds = [];
-        var payload = rounds.length === 1
-          ? { type: "quiz_result", question_ids: rounds[0].question_ids, answers: rounds[0].answers, times: rounds[0].times }
-          : { type: "quiz_batch", rounds: rounds };
-        payload.credit_id = newCreditId();
+        var rp = currentRoundPayload();
+        var payload = {
+          type: "quiz_result",
+          question_ids: rp.question_ids,
+          answers: rp.answers,
+          times: rp.times,
+          credit_id: newCreditId()
+        };
         relayCredit(payload);
         tg.sendData(JSON.stringify(payload));
-        setTimeout(function () { tg.close(); }, 400);
+        $("auto-note").textContent = "✅ পয়েন্ট পাঠানো হয়েছে — বটে যোগ হয়ে যাবে।";
       }
-      function scheduleAutoSend() {
-        cancelAutoSend();
-        if (!inTelegram) { $("auto-note").textContent = ""; return; }
-        var left = 3;
-        $("auto-note").textContent = "⏳ পয়েন্ট বটে পাঠানো হচ্ছে… অ্যাপ বন্ধ করবেন না (" + bn(left) + ")";
-        autoSendCountdown = setInterval(function () {
-          left--;
-          if (left > 0) $("auto-note").textContent = "⏳ পয়েন্ট বটে পাঠানো হচ্ছে… অ্যাপ বন্ধ করবেন না (" + bn(left) + ")";
-        }, 1000);
-        autoSendTimer = setTimeout(sendPointsNow, 2500);
-      }
+      function scheduleAutoSend() { sendPointsNow(); }
 
       function showResult() {
         var correctCount = 0;
@@ -951,13 +945,11 @@
           $("btn-send-spin").style.display = "";
           $("wheel-note").classList.toggle("show", !inTelegram);
           if (inTelegram) {
-            // Auto-add the spin points shortly after the wheel lands.
-            setTimeout(function () {
-              var spinPayload = { type: "spin", prize: wheelPrize, credit_id: newCreditId() };
-              relayCredit(spinPayload);
-              tg.sendData(JSON.stringify(spinPayload));
-              setTimeout(function () { tg.close(); }, 400);
-            }, 2200);
+            var spinPayload = { type: "spin", prize: wheelPrize, credit_id: newCreditId() };
+            relayCredit(spinPayload);
+            tg.sendData(JSON.stringify(spinPayload));
+            $("wheel-note").textContent = "✅ স্পিনের পয়েন্ট পাঠানো হয়েছে — বটে যোগ হয়ে যাবে।";
+            $("wheel-note").classList.add("show");
           }
         }, 4600);
       }
@@ -967,7 +959,6 @@
         var spinPayload2 = { type: "spin", prize: wheelPrize, credit_id: newCreditId() };
         relayCredit(spinPayload2);
         tg.sendData(JSON.stringify(spinPayload2));
-        setTimeout(function () { tg.close(); }, 400);
       });
       $("btn-wheel-back").addEventListener("click", function () { showScreen("home"); });
       buildWheel();
@@ -997,11 +988,7 @@
         startRound();
       });
       $("btn-again").addEventListener("click", function () {
-        // Keep playing: queue this round's points; they auto-send with the
-        // next round's result (or when "পয়েন্ট বটে পাঠান" is tapped).
-        cancelAutoSend();
-        pendingRounds.push(currentRoundPayload());
-        if (pendingRounds.length >= 5) { sendPointsNow(); return; }
+        sendPointsNow();
         startRound();
       });
       $("btn-next").addEventListener("click", function () {
